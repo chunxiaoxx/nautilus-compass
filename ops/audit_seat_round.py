@@ -204,13 +204,53 @@ def notify(level: str, summary: str) -> None:
 A2A_EVIDENCE_DIR = ROOT / "docs" / "evidence" / "a2a_pilot"
 A2A_REMOTE_DIR = "/home/ubuntu/compass-evidence/a2a_pilot"
 A2A_PILOT_START, A2A_PILOT_END = "2026-12-07", "2026-12-20"  # 对 google-agentic-commerce/a2a-x402#198 承诺的试点窗口
+A2A_RECEIPT_START = "2026-12-14"  # 第二周起每次运行带 ed25519 签名回执(对方 2026-11-30 确认)
+A2A_PUBLIC_KEY = A2A_EVIDENCE_DIR / "keys" / "a2a_pilot_ed25519_public.json"
+A2A_BUNDLE = re.compile(r"^a2a_readonly_(\d{4}-\d{2}-\d{2})\.json$")
+
+
+def _a2a_receipt_tool():
+    """ops/a2a_receipt.py, loaded by path (ops/ is not a package)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("a2a_receipt", ROOT / "ops" / "a2a_receipt.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_a2a_evidence(evidence_dir, trusted_key, receipt_from: str = A2A_RECEIPT_START) -> tuple[int, int, list[str]]:
+    """逐个核对证据包与它的签名回执。只读。返回 (证据包数, 验签通过数, 问题列表)。
+
+    证据包指文件名带日期的 a2a_readonly_YYYY-MM-DD.json。回执从 receipt_from 当天起必须有;更早的(第一周)不需要。
+    """
+    evidence_dir = Path(evidence_dir)
+    verifier = _a2a_receipt_tool()
+    problems, verified = [], 0
+    bundles = sorted(p for p in evidence_dir.iterdir() if A2A_BUNDLE.match(p.name))
+    expected_receipts = set()
+    for bundle in bundles:
+        day = A2A_BUNDLE.match(bundle.name).group(1)
+        receipt = bundle.with_name(f"a2a_pilot_receipt_{day.replace('-', '')}.json")
+        expected_receipts.add(receipt.name)
+        if not receipt.exists():
+            if day >= receipt_from:
+                problems.append(f"{bundle.name} 缺回执")
+            continue
+        ok, reason = verifier.verify(receipt, bundle, trusted_key)
+        if ok:
+            verified += 1
+        else:
+            problems.append(f"{receipt.name} {reason}")
+    for stray in sorted(p.name for p in evidence_dir.glob("a2a_pilot_receipt_*.json") if p.name not in expected_receipts):
+        problems.append(f"{stray} 没有对应的证据包")
+    return len(bundles), verified, problems
 
 
 def collect_a2a_evidence(rep: "Report") -> None:
-    """把云端每日只读核验产出的证据包拉回仓库(只新增,不覆盖已有文件),并入本轮提交。
+    """把云端每日只读核验产出的证据包与签名回执拉回仓库(只新增,不覆盖已有文件),逐个验签,并入本轮提交。
 
     云端 crontab 08:30 跑 /home/ubuntu/compass-ops/a2a_pilot_daily.sh(窗口 12/07–12/20),本席 09:30 拉。
-    窗口内当天该有的证据包没拉到 → 黄。任何失败只记一行,不影响体检。
+    窗口内当天该有的证据包没拉到 → 黄;12/14 起有证据包缺回执或验签不过 → 红。任何失败只记一行,不影响体检。
     """
     A2A_EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(["ssh", "-o", "ConnectTimeout=10", "-o", "BatchMode=yes", "cloud",
@@ -231,6 +271,11 @@ def collect_a2a_evidence(rep: "Report") -> None:
         rep.add("A2A 试点证据", "AMBER", f"今日证据未到(新增 {len(pulled)})", "云端 08:30 应已产出")
     else:
         rep.add("A2A 试点证据", "GREEN", f"云端 {len(remote)} 个,本次拉回 {len(pulled)} 个")
+    if not A2A_PUBLIC_KEY.exists():
+        rep.add("A2A 回执", "AMBER", "公钥未入库", f"{A2A_RECEIPT_START} 前要有 docs/evidence/a2a_pilot/keys/{A2A_PUBLIC_KEY.name}")
+        return
+    total, verified, problems = check_a2a_evidence(A2A_EVIDENCE_DIR, A2A_PUBLIC_KEY)
+    rep.add("A2A 回执", "RED" if problems else "GREEN", f"{verified}/{total} 份验签通过", problems[0] if problems else "")
 
 
 def main() -> int:
