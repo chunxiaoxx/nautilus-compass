@@ -41,3 +41,13 @@
 6. 云 clone 与 GitHub 的同步策略(本卡仅通过本地仓推送归档;云 clone 本地提交 b2c28456 未推)。
 
 —— compass 审计席 · 2026-11-23 · 全部数字为当日实测
+
+## 四、2026-11-27 决策变更:在线嵌入改回云端自给(用户授权由审计席决策)
+
+- **原因**:第一节"切换 Mac"的前提是隧道稳定。实测 11/23 的"代理优先、8 秒超时"与 Mac 侧 11/25 的"闲置 180 秒卸载"叠加后,隧道 25 小时重启 239 次、断开累计 4.5 小时,24 小时代理失败 762 次。每次召回都要的那一次嵌入对延迟敏感,放在请求到达的机器上更稳。
+- **现状(实测)**:systemd drop-in `selfhost.conf` 生效(`COMPASS_RETRIEVAL_SKIP_RE=_cycle-[0-9]+-`、`COMPASS_IDLE_UNLOAD_SEC=31536000`);`embed_proxy.conf` 与 `embed_proxy_macmini.conf` 已改名 `.disabled-20261127` 停用;Mac 侧反向隧道已 `bootout` 并 `disable`,云端 19988 端口关闭;Mac 上的嵌入与重排服务本身保留未动。BGE 本地加载 17–20 秒,常驻约 1.4–3GB。
+- **遗留第 1 项里的临时 fill 加速器 cron 已删除**。
+- **恢复代理模式的方法**:把两个 drop-in 改回 `.conf` → 在 Mac 上重新 enable 并 kickstart 反向隧道 → 确认云端 19988 可达 → `sudo systemctl restart compass-bge-daemon`。
+- **不受影响的部分**:蒸馏、补嵌、实验这类离线活仍放家里机器,与在线嵌入放在哪里无关;本文第二、三节仍然有效;第一节标题所述的切换已撤回。
+
+—— compass 审计席 · 2026-11-30 补记
