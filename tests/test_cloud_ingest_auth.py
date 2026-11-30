@@ -70,6 +70,9 @@ def test_token_refresher_reuses_valid_cache_and_refreshes_missing_token(tmp_path
     now = time.time()
     credentials = tmp_path / "credentials.json"
     credentials.write_text(json.dumps({"email": "service@example.invalid", "passphrase": "secret"}))
+    # 产品代码要求凭据文件对组和其他用户不可读写(POSIX 上检查 0o077 位);临时文件默认 0644,
+    # 不设权限的话这个用例在 Linux 与 macOS 上会被那道安全检查拒绝。
+    credentials.chmod(0o600)
     header = tmp_path / "auth_header"
     fresh_token = token(now + 86400)
     calls = []
