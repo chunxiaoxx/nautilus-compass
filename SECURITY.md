@@ -86,7 +86,8 @@ here · with permission.)
   identity was taken from request headers and project names allowed a path
   escape. Reported privately, fixed in `17e89e78`; the reporter reviewed the
   fix commit and specified the two deployment checks we now run. Public
-  record: #66.
+  record: #66. Advisory: [GHSA-5f3j-px8j-54xj](https://github.com/chunxiaoxx/nautilus-compass/security/advisories/GHSA-5f3j-px8j-54xj)
+  (published 2026-11-30; PyPI versions 2.3.0 through 3.3.0, patched in 3.3.1).
 
 ## Bug bounty
 
