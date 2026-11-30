@@ -1,0 +1,758 @@
+{
+  "schema": "a2a_readonly_evidence/1",
+  "run_id": "a2a-readonly-20261130T043659Z",
+  "started_utc": "2026-11-30T04:36:59Z",
+  "finished_utc": "2026-11-30T04:37:09Z",
+  "endpoint": "https://mcp.xn--5kvtwv52d.com/mcp/gateway",
+  "mode": "live",
+  "offline_fixture_sha256": null,
+  "program_version": "1.0.0",
+  "program_sha256": "9c2f9d8f17b2cee6717c56ad0378e9e490953b4e22163f00e30f732433fee04a",
+  "writes_attempted": false,
+  "tool_whitelist": [
+    "settlement.account",
+    "settlement.ledger"
+  ],
+  "server_info": {
+    "protocolVersion": "2025-06-18",
+    "self_reported": true,
+    "serverInfo": {
+      "name": "jizhineng-agent-first-gateway",
+      "title": "极智MCP · Agent 优先工具网关",
+      "version": "1.0.0"
+    }
+  },
+  "elapsed_ms": 10095.52,
+  "calls": [
+    {
+      "tool": null,
+      "method": "initialize",
+      "status": 200,
+      "jsonrpc_id": 1,
+      "elapsed_ms": 1080.82,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"nautilus-compass-readonly-check\",\"version\":\"1.0.0\"}}}",
+      "request_sha256": "b28e1cec2b25968f3fdfa1cb87461ed4bcd600bf6c758c301690a740f3428685",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"jizhineng-agent-first-gateway\",\"title\":\"极智MCP · Agent 优先工具网关\",\"version\":\"1.0.0\"},\"instructions\":\"工具按 priority_weight 降序返回，排前者为平台自有高权重工具；调用失败返回固定错误码与 retryable 标记，可按 retry_after_s 规划重试。\"}}",
+      "response_sha256": "a407068e9dad94e7abd917dea5d28fc4469e599f8f9cc67e7f8251643fa9c796",
+      "ok": true,
+      "error": null,
+      "payload": null
+    },
+    {
+      "tool": "settlement.account",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 2,
+      "elapsed_ms": 1039.92,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.account\",\"arguments\":{\"account_id\":\"fixture-agent-a\",\"mode\":\"balance\"}}}",
+      "request_sha256": "297e7fb83ddbde7dfa59d7e2f02eca474820e21347171b681daf01c386e68259",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-a\\\",\\n  \\\"exists\\\": true,\\n  \\\"balance\\\": 120,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"created_at\\\": \\\"2026-11-22T10:53:47.961Z\\\"\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-a\",\"exists\":true,\"balance\":120,\"unit\":\"credits\",\"created_at\":\"2026-11-22T10:53:47.961Z\"},\"isError\":false}}",
+      "response_sha256": "c9b2c18a44524f5b6fab74ce535b974b643369c8d1d465d978f87f5d3aada610",
+      "arguments": {
+        "account_id": "fixture-agent-a",
+        "mode": "balance"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-a",
+        "exists": true,
+        "balance": 120,
+        "unit": "credits",
+        "created_at": "2026-11-22T10:53:47.961Z"
+      }
+    },
+    {
+      "tool": "settlement.ledger",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 3,
+      "elapsed_ms": 1067.73,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.ledger\",\"arguments\":{\"account_id\":\"fixture-agent-a\"}}}",
+      "request_sha256": "f608d03ace868a2785361d5f2de50c3da5608ddefc418154ac317252f3a69964",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-a\\\",\\n  \\\"balance\\\": 120,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"tx_count\\\": 5,\\n  \\\"entries\\\": [\\n    {\\n      \\\"tx_id\\\": \\\"fixture-101\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\\\",\\n      \\\"digest\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.314Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.306Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"56573017-03bb-40b6-b296-b4f5f5df4de2\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"SYSTEM\\\",\\n      \\\"amount\\\": 100,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"fixture-seed\\\",\\n      \\\"prev_hash\\\": \\\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\\\",\\n      \\\"digest\\\": \\\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.291Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.287Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-003\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-c\\\",\\n      \\\"amount\\\": 20,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"bonus.payout\\\",\\n      \\\"prev_hash\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"digest\\\": \\\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.231Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-001\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\\\",\\n      \\\"digest\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.030Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"SYSTEM\\\",\\n      \\\"amount\\\": 100,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"fixture-seed\\\",\\n      \\\"prev_hash\\\": \\\"GENESIS\\\",\\n      \\\"digest\\\": \\\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:47.961Z\\\"\\n    }\\n  ]\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-a\",\"balance\":120,\"unit\":\"credits\",\"tx_count\":5,\"entries\":[{\"tx_id\":\"fixture-101\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-b\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\",\"digest\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"ts\":\"2026-11-22T14:55:13.314Z\",\"created_at\":\"2026-11-22T14:55:13.306Z\"},{\"tx_id\":\"56573017-03bb-40b6-b296-b4f5f5df4de2\",\"direction\":\"in\",\"counterparty\":\"SYSTEM\",\"amount\":100,\"unit\":\"credits\",\"reason\":\"fixture-seed\",\"prev_hash\":\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\",\"digest\":\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\",\"ts\":\"2026-11-22T14:55:13.291Z\",\"created_at\":\"2026-11-22T14:55:13.287Z\"},{\"tx_id\":\"fixture-003\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-c\",\"amount\":20,\"unit\":\"credits\",\"reason\":\"bonus.payout\",\"prev_hash\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"digest\":\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.231Z\"},{\"tx_id\":\"fixture-001\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-b\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\",\"digest\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.030Z\"},{\"tx_id\":\"ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0\",\"direction\":\"in\",\"counterparty\":\"SYSTEM\",\"amount\":100,\"unit\":\"credits\",\"reason\":\"fixture-seed\",\"prev_hash\":\"GENESIS\",\"digest\":\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:47.961Z\"}]},\"isError\":false}}",
+      "response_sha256": "3b39dc82c91a04e19349375e10c912c72f44dfe244a527725fdc0bcca2b1dacf",
+      "arguments": {
+        "account_id": "fixture-agent-a"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-a",
+        "balance": 120,
+        "unit": "credits",
+        "tx_count": 5,
+        "entries": [
+          {
+            "tx_id": "fixture-101",
+            "direction": "out",
+            "counterparty": "fixture-agent-b",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+            "digest": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "ts": "2026-11-22T14:55:13.314Z",
+            "created_at": "2026-11-22T14:55:13.306Z"
+          },
+          {
+            "tx_id": "56573017-03bb-40b6-b296-b4f5f5df4de2",
+            "direction": "in",
+            "counterparty": "SYSTEM",
+            "amount": 100,
+            "unit": "credits",
+            "reason": "fixture-seed",
+            "prev_hash": "0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1",
+            "digest": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+            "ts": "2026-11-22T14:55:13.291Z",
+            "created_at": "2026-11-22T14:55:13.287Z"
+          },
+          {
+            "tx_id": "fixture-003",
+            "direction": "out",
+            "counterparty": "fixture-agent-c",
+            "amount": 20,
+            "unit": "credits",
+            "reason": "bonus.payout",
+            "prev_hash": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "digest": "0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.231Z"
+          },
+          {
+            "tx_id": "fixture-001",
+            "direction": "out",
+            "counterparty": "fixture-agent-b",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e",
+            "digest": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.030Z"
+          },
+          {
+            "tx_id": "ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0",
+            "direction": "in",
+            "counterparty": "SYSTEM",
+            "amount": 100,
+            "unit": "credits",
+            "reason": "fixture-seed",
+            "prev_hash": "GENESIS",
+            "digest": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:47.961Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "settlement.ledger",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 3,
+      "elapsed_ms": 992.44,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.ledger\",\"arguments\":{\"account_id\":\"fixture-agent-a\"}}}",
+      "request_sha256": "f608d03ace868a2785361d5f2de50c3da5608ddefc418154ac317252f3a69964",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-a\\\",\\n  \\\"balance\\\": 120,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"tx_count\\\": 5,\\n  \\\"entries\\\": [\\n    {\\n      \\\"tx_id\\\": \\\"fixture-101\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\\\",\\n      \\\"digest\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.314Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.306Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"56573017-03bb-40b6-b296-b4f5f5df4de2\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"SYSTEM\\\",\\n      \\\"amount\\\": 100,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"fixture-seed\\\",\\n      \\\"prev_hash\\\": \\\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\\\",\\n      \\\"digest\\\": \\\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.291Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.287Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-003\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-c\\\",\\n      \\\"amount\\\": 20,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"bonus.payout\\\",\\n      \\\"prev_hash\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"digest\\\": \\\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.231Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-001\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\\\",\\n      \\\"digest\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.030Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"SYSTEM\\\",\\n      \\\"amount\\\": 100,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"fixture-seed\\\",\\n      \\\"prev_hash\\\": \\\"GENESIS\\\",\\n      \\\"digest\\\": \\\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:47.961Z\\\"\\n    }\\n  ]\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-a\",\"balance\":120,\"unit\":\"credits\",\"tx_count\":5,\"entries\":[{\"tx_id\":\"fixture-101\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-b\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\",\"digest\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"ts\":\"2026-11-22T14:55:13.314Z\",\"created_at\":\"2026-11-22T14:55:13.306Z\"},{\"tx_id\":\"56573017-03bb-40b6-b296-b4f5f5df4de2\",\"direction\":\"in\",\"counterparty\":\"SYSTEM\",\"amount\":100,\"unit\":\"credits\",\"reason\":\"fixture-seed\",\"prev_hash\":\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\",\"digest\":\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\",\"ts\":\"2026-11-22T14:55:13.291Z\",\"created_at\":\"2026-11-22T14:55:13.287Z\"},{\"tx_id\":\"fixture-003\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-c\",\"amount\":20,\"unit\":\"credits\",\"reason\":\"bonus.payout\",\"prev_hash\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"digest\":\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.231Z\"},{\"tx_id\":\"fixture-001\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-b\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\",\"digest\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.030Z\"},{\"tx_id\":\"ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0\",\"direction\":\"in\",\"counterparty\":\"SYSTEM\",\"amount\":100,\"unit\":\"credits\",\"reason\":\"fixture-seed\",\"prev_hash\":\"GENESIS\",\"digest\":\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:47.961Z\"}]},\"isError\":false}}",
+      "response_sha256": "3b39dc82c91a04e19349375e10c912c72f44dfe244a527725fdc0bcca2b1dacf",
+      "arguments": {
+        "account_id": "fixture-agent-a"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-a",
+        "balance": 120,
+        "unit": "credits",
+        "tx_count": 5,
+        "entries": [
+          {
+            "tx_id": "fixture-101",
+            "direction": "out",
+            "counterparty": "fixture-agent-b",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+            "digest": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "ts": "2026-11-22T14:55:13.314Z",
+            "created_at": "2026-11-22T14:55:13.306Z"
+          },
+          {
+            "tx_id": "56573017-03bb-40b6-b296-b4f5f5df4de2",
+            "direction": "in",
+            "counterparty": "SYSTEM",
+            "amount": 100,
+            "unit": "credits",
+            "reason": "fixture-seed",
+            "prev_hash": "0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1",
+            "digest": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+            "ts": "2026-11-22T14:55:13.291Z",
+            "created_at": "2026-11-22T14:55:13.287Z"
+          },
+          {
+            "tx_id": "fixture-003",
+            "direction": "out",
+            "counterparty": "fixture-agent-c",
+            "amount": 20,
+            "unit": "credits",
+            "reason": "bonus.payout",
+            "prev_hash": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "digest": "0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.231Z"
+          },
+          {
+            "tx_id": "fixture-001",
+            "direction": "out",
+            "counterparty": "fixture-agent-b",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e",
+            "digest": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.030Z"
+          },
+          {
+            "tx_id": "ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0",
+            "direction": "in",
+            "counterparty": "SYSTEM",
+            "amount": 100,
+            "unit": "credits",
+            "reason": "fixture-seed",
+            "prev_hash": "GENESIS",
+            "digest": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:47.961Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "settlement.account",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 4,
+      "elapsed_ms": 964.73,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.account\",\"arguments\":{\"account_id\":\"fixture-agent-b\",\"mode\":\"balance\"}}}",
+      "request_sha256": "c8317e154db10996604c10436e5f74c0626687f85bd78fa67f47a7930580f5e2",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-b\\\",\\n  \\\"exists\\\": true,\\n  \\\"balance\\\": 30,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"created_at\\\": \\\"2026-11-22T10:53:54.030Z\\\"\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-b\",\"exists\":true,\"balance\":30,\"unit\":\"credits\",\"created_at\":\"2026-11-22T10:53:54.030Z\"},\"isError\":false}}",
+      "response_sha256": "67f924894bae1120e321878a210d011fadd793a062e9d757a449df1dffb358a5",
+      "arguments": {
+        "account_id": "fixture-agent-b",
+        "mode": "balance"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-b",
+        "exists": true,
+        "balance": 30,
+        "unit": "credits",
+        "created_at": "2026-11-22T10:53:54.030Z"
+      }
+    },
+    {
+      "tool": "settlement.ledger",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 5,
+      "elapsed_ms": 975.64,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.ledger\",\"arguments\":{\"account_id\":\"fixture-agent-b\"}}}",
+      "request_sha256": "55e52113f9a227436062113572ae4feb5256ebda3c2fe888ad33c6a586b2f245",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-b\\\",\\n  \\\"balance\\\": 30,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"tx_count\\\": 4,\\n  \\\"entries\\\": [\\n    {\\n      \\\"tx_id\\\": \\\"fixture-102\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-c\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"digest\\\": \\\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.338Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.330Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-101\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-a\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\\\",\\n      \\\"digest\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.314Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.306Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-002\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-c\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"digest\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.137Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-001\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-a\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\\\",\\n      \\\"digest\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.030Z\\\"\\n    }\\n  ]\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-b\",\"balance\":30,\"unit\":\"credits\",\"tx_count\":4,\"entries\":[{\"tx_id\":\"fixture-102\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-c\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"digest\":\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\",\"ts\":\"2026-11-22T14:55:13.338Z\",\"created_at\":\"2026-11-22T14:55:13.330Z\"},{\"tx_id\":\"fixture-101\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-a\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\",\"digest\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"ts\":\"2026-11-22T14:55:13.314Z\",\"created_at\":\"2026-11-22T14:55:13.306Z\"},{\"tx_id\":\"fixture-002\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-c\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"digest\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.137Z\"},{\"tx_id\":\"fixture-001\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-a\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\",\"digest\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.030Z\"}]},\"isError\":false}}",
+      "response_sha256": "c4c12f107a84cd207aa0a075c83d7d80bcbd8878f5905bdf83b8be6fa060a958",
+      "arguments": {
+        "account_id": "fixture-agent-b"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-b",
+        "balance": 30,
+        "unit": "credits",
+        "tx_count": 4,
+        "entries": [
+          {
+            "tx_id": "fixture-102",
+            "direction": "out",
+            "counterparty": "fixture-agent-c",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "digest": "e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af",
+            "ts": "2026-11-22T14:55:13.338Z",
+            "created_at": "2026-11-22T14:55:13.330Z"
+          },
+          {
+            "tx_id": "fixture-101",
+            "direction": "in",
+            "counterparty": "fixture-agent-a",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+            "digest": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "ts": "2026-11-22T14:55:13.314Z",
+            "created_at": "2026-11-22T14:55:13.306Z"
+          },
+          {
+            "tx_id": "fixture-002",
+            "direction": "out",
+            "counterparty": "fixture-agent-c",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "digest": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.137Z"
+          },
+          {
+            "tx_id": "fixture-001",
+            "direction": "in",
+            "counterparty": "fixture-agent-a",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e",
+            "digest": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.030Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "settlement.ledger",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 5,
+      "elapsed_ms": 958.72,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.ledger\",\"arguments\":{\"account_id\":\"fixture-agent-b\"}}}",
+      "request_sha256": "55e52113f9a227436062113572ae4feb5256ebda3c2fe888ad33c6a586b2f245",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-b\\\",\\n  \\\"balance\\\": 30,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"tx_count\\\": 4,\\n  \\\"entries\\\": [\\n    {\\n      \\\"tx_id\\\": \\\"fixture-102\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-c\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"digest\\\": \\\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.338Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.330Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-101\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-a\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\\\",\\n      \\\"digest\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.314Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.306Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-002\\\",\\n      \\\"direction\\\": \\\"out\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-c\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"digest\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.137Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-001\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-a\\\",\\n      \\\"amount\\\": 30,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"task.complete\\\",\\n      \\\"prev_hash\\\": \\\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\\\",\\n      \\\"digest\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.030Z\\\"\\n    }\\n  ]\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-b\",\"balance\":30,\"unit\":\"credits\",\"tx_count\":4,\"entries\":[{\"tx_id\":\"fixture-102\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-c\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"digest\":\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\",\"ts\":\"2026-11-22T14:55:13.338Z\",\"created_at\":\"2026-11-22T14:55:13.330Z\"},{\"tx_id\":\"fixture-101\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-a\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232\",\"digest\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"ts\":\"2026-11-22T14:55:13.314Z\",\"created_at\":\"2026-11-22T14:55:13.306Z\"},{\"tx_id\":\"fixture-002\",\"direction\":\"out\",\"counterparty\":\"fixture-agent-c\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"digest\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.137Z\"},{\"tx_id\":\"fixture-001\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-a\",\"amount\":30,\"unit\":\"credits\",\"reason\":\"task.complete\",\"prev_hash\":\"6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e\",\"digest\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.030Z\"}]},\"isError\":false}}",
+      "response_sha256": "c4c12f107a84cd207aa0a075c83d7d80bcbd8878f5905bdf83b8be6fa060a958",
+      "arguments": {
+        "account_id": "fixture-agent-b"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-b",
+        "balance": 30,
+        "unit": "credits",
+        "tx_count": 4,
+        "entries": [
+          {
+            "tx_id": "fixture-102",
+            "direction": "out",
+            "counterparty": "fixture-agent-c",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "digest": "e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af",
+            "ts": "2026-11-22T14:55:13.338Z",
+            "created_at": "2026-11-22T14:55:13.330Z"
+          },
+          {
+            "tx_id": "fixture-101",
+            "direction": "in",
+            "counterparty": "fixture-agent-a",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+            "digest": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "ts": "2026-11-22T14:55:13.314Z",
+            "created_at": "2026-11-22T14:55:13.306Z"
+          },
+          {
+            "tx_id": "fixture-002",
+            "direction": "out",
+            "counterparty": "fixture-agent-c",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "digest": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.137Z"
+          },
+          {
+            "tx_id": "fixture-001",
+            "direction": "in",
+            "counterparty": "fixture-agent-a",
+            "amount": 30,
+            "unit": "credits",
+            "reason": "task.complete",
+            "prev_hash": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e",
+            "digest": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.030Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "settlement.account",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 6,
+      "elapsed_ms": 1055.69,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.account\",\"arguments\":{\"account_id\":\"fixture-agent-c\",\"mode\":\"balance\"}}}",
+      "request_sha256": "27a6b9079a00fd8054ca2f8da46a9d6e18a5de85978e58165703e0f8061325c5",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-c\\\",\\n  \\\"exists\\\": true,\\n  \\\"balance\\\": 50,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"created_at\\\": \\\"2026-11-22T10:53:54.137Z\\\"\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-c\",\"exists\":true,\"balance\":50,\"unit\":\"credits\",\"created_at\":\"2026-11-22T10:53:54.137Z\"},\"isError\":false}}",
+      "response_sha256": "56158c1c96f168eaa1ddda9fda193a667d5e716774763b9463b2f789deba161a",
+      "arguments": {
+        "account_id": "fixture-agent-c",
+        "mode": "balance"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-c",
+        "exists": true,
+        "balance": 50,
+        "unit": "credits",
+        "created_at": "2026-11-22T10:53:54.137Z"
+      }
+    },
+    {
+      "tool": "settlement.ledger",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 7,
+      "elapsed_ms": 934.69,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.ledger\",\"arguments\":{\"account_id\":\"fixture-agent-c\"}}}",
+      "request_sha256": "1c31f0f91483f34b93fbfe201ac05d207c64ac8ae4110fd150763c44957c858b",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-c\\\",\\n  \\\"balance\\\": 50,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"tx_count\\\": 3,\\n  \\\"entries\\\": [\\n    {\\n      \\\"tx_id\\\": \\\"fixture-102\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"digest\\\": \\\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.338Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.330Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-003\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-a\\\",\\n      \\\"amount\\\": 20,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"bonus.payout\\\",\\n      \\\"prev_hash\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"digest\\\": \\\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.231Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-002\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"digest\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.137Z\\\"\\n    }\\n  ]\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-c\",\"balance\":50,\"unit\":\"credits\",\"tx_count\":3,\"entries\":[{\"tx_id\":\"fixture-102\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-b\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"digest\":\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\",\"ts\":\"2026-11-22T14:55:13.338Z\",\"created_at\":\"2026-11-22T14:55:13.330Z\"},{\"tx_id\":\"fixture-003\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-a\",\"amount\":20,\"unit\":\"credits\",\"reason\":\"bonus.payout\",\"prev_hash\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"digest\":\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.231Z\"},{\"tx_id\":\"fixture-002\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-b\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"digest\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.137Z\"}]},\"isError\":false}}",
+      "response_sha256": "b80b84cfa0bad66a585564f6cc0a8d75e8909897bad80468c9ffb6a77ccf3435",
+      "arguments": {
+        "account_id": "fixture-agent-c"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-c",
+        "balance": 50,
+        "unit": "credits",
+        "tx_count": 3,
+        "entries": [
+          {
+            "tx_id": "fixture-102",
+            "direction": "in",
+            "counterparty": "fixture-agent-b",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "digest": "e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af",
+            "ts": "2026-11-22T14:55:13.338Z",
+            "created_at": "2026-11-22T14:55:13.330Z"
+          },
+          {
+            "tx_id": "fixture-003",
+            "direction": "in",
+            "counterparty": "fixture-agent-a",
+            "amount": 20,
+            "unit": "credits",
+            "reason": "bonus.payout",
+            "prev_hash": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "digest": "0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.231Z"
+          },
+          {
+            "tx_id": "fixture-002",
+            "direction": "in",
+            "counterparty": "fixture-agent-b",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "digest": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.137Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "settlement.ledger",
+      "method": "tools/call",
+      "status": 200,
+      "jsonrpc_id": 7,
+      "elapsed_ms": 1024.5,
+      "request_body": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"settlement.ledger\",\"arguments\":{\"account_id\":\"fixture-agent-c\"}}}",
+      "request_sha256": "1c31f0f91483f34b93fbfe201ac05d207c64ac8ae4110fd150763c44957c858b",
+      "response_body": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"account_id\\\": \\\"fixture-agent-c\\\",\\n  \\\"balance\\\": 50,\\n  \\\"unit\\\": \\\"credits\\\",\\n  \\\"tx_count\\\": 3,\\n  \\\"entries\\\": [\\n    {\\n      \\\"tx_id\\\": \\\"fixture-102\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\\\",\\n      \\\"digest\\\": \\\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\\\",\\n      \\\"ts\\\": \\\"2026-11-22T14:55:13.338Z\\\",\\n      \\\"created_at\\\": \\\"2026-11-22T14:55:13.330Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-003\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-a\\\",\\n      \\\"amount\\\": 20,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"bonus.payout\\\",\\n      \\\"prev_hash\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"digest\\\": \\\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.231Z\\\"\\n    },\\n    {\\n      \\\"tx_id\\\": \\\"fixture-002\\\",\\n      \\\"direction\\\": \\\"in\\\",\\n      \\\"counterparty\\\": \\\"fixture-agent-b\\\",\\n      \\\"amount\\\": 15,\\n      \\\"unit\\\": \\\"credits\\\",\\n      \\\"reason\\\": \\\"subtask.reward\\\",\\n      \\\"prev_hash\\\": \\\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\\\",\\n      \\\"digest\\\": \\\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\\\",\\n      \\\"ts\\\": null,\\n      \\\"created_at\\\": \\\"2026-11-22T10:53:54.137Z\\\"\\n    }\\n  ]\\n}\"}],\"structuredContent\":{\"account_id\":\"fixture-agent-c\",\"balance\":50,\"unit\":\"credits\",\"tx_count\":3,\"entries\":[{\"tx_id\":\"fixture-102\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-b\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970\",\"digest\":\"e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af\",\"ts\":\"2026-11-22T14:55:13.338Z\",\"created_at\":\"2026-11-22T14:55:13.330Z\"},{\"tx_id\":\"fixture-003\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-a\",\"amount\":20,\"unit\":\"credits\",\"reason\":\"bonus.payout\",\"prev_hash\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"digest\":\"0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.231Z\"},{\"tx_id\":\"fixture-002\",\"direction\":\"in\",\"counterparty\":\"fixture-agent-b\",\"amount\":15,\"unit\":\"credits\",\"reason\":\"subtask.reward\",\"prev_hash\":\"da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da\",\"digest\":\"47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e\",\"ts\":null,\"created_at\":\"2026-11-22T10:53:54.137Z\"}]},\"isError\":false}}",
+      "response_sha256": "b80b84cfa0bad66a585564f6cc0a8d75e8909897bad80468c9ffb6a77ccf3435",
+      "arguments": {
+        "account_id": "fixture-agent-c"
+      },
+      "error": null,
+      "ok": true,
+      "payload": {
+        "account_id": "fixture-agent-c",
+        "balance": 50,
+        "unit": "credits",
+        "tx_count": 3,
+        "entries": [
+          {
+            "tx_id": "fixture-102",
+            "direction": "in",
+            "counterparty": "fixture-agent-b",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+            "digest": "e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af",
+            "ts": "2026-11-22T14:55:13.338Z",
+            "created_at": "2026-11-22T14:55:13.330Z"
+          },
+          {
+            "tx_id": "fixture-003",
+            "direction": "in",
+            "counterparty": "fixture-agent-a",
+            "amount": 20,
+            "unit": "credits",
+            "reason": "bonus.payout",
+            "prev_hash": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "digest": "0beddb4071345c865e7d8f44583bfec42f94fa69ee4ded122d8e81c277915be1",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.231Z"
+          },
+          {
+            "tx_id": "fixture-002",
+            "direction": "in",
+            "counterparty": "fixture-agent-b",
+            "amount": 15,
+            "unit": "credits",
+            "reason": "subtask.reward",
+            "prev_hash": "da403cdabea3f0af579c5565eb6fadb9c778b3039cf822127d2840b4f47e53da",
+            "digest": "47a30db76e864916efc89cdfd7502fae206c5ec3a8bb48c0248abcbc4d466d3e",
+            "ts": null,
+            "created_at": "2026-11-22T10:53:54.137Z"
+          }
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "read_stability",
+      "target": "fixture-agent-a",
+      "status": "pass"
+    },
+    {
+      "check": "ledger_schema",
+      "target": "fixture-agent-a",
+      "status": "pass"
+    },
+    {
+      "check": "read_stability",
+      "target": "fixture-agent-b",
+      "status": "pass"
+    },
+    {
+      "check": "ledger_schema",
+      "target": "fixture-agent-b",
+      "status": "pass"
+    },
+    {
+      "check": "read_stability",
+      "target": "fixture-agent-c",
+      "status": "pass"
+    },
+    {
+      "check": "ledger_schema",
+      "target": "fixture-agent-c",
+      "status": "pass"
+    },
+    {
+      "check": "chain_link",
+      "target": "fixture-003#0beddb407134",
+      "status": "pass",
+      "detail": {
+        "parent": "fixture-002#47a30db76e86",
+        "views": [
+          "fixture-agent-a",
+          "fixture-agent-c"
+        ]
+      }
+    },
+    {
+      "check": "chain_link",
+      "target": "56573017-03bb-40b6-b296-b4f5f5df4de2#4359c7174652",
+      "status": "pass",
+      "detail": {
+        "parent": "fixture-003#0beddb407134",
+        "views": [
+          "fixture-agent-a"
+        ]
+      }
+    },
+    {
+      "check": "chain_link",
+      "target": "fixture-002#47a30db76e86",
+      "status": "pass",
+      "detail": {
+        "parent": "fixture-001#da403cdabea3",
+        "views": [
+          "fixture-agent-b",
+          "fixture-agent-c"
+        ]
+      }
+    },
+    {
+      "check": "chain_link",
+      "target": "fixture-101#49b710bdb176",
+      "status": "pass",
+      "detail": {
+        "parent": "56573017-03bb-40b6-b296-b4f5f5df4de2#4359c7174652",
+        "views": [
+          "fixture-agent-a",
+          "fixture-agent-b"
+        ]
+      }
+    },
+    {
+      "check": "chain_link",
+      "target": "ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0#6f465b2065fb",
+      "status": "pass",
+      "detail": {
+        "anchor": "GENESIS",
+        "views": [
+          "fixture-agent-a"
+        ]
+      }
+    },
+    {
+      "check": "chain_link",
+      "target": "fixture-001#da403cdabea3",
+      "status": "pass",
+      "detail": {
+        "parent": "ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0#6f465b2065fb",
+        "views": [
+          "fixture-agent-a",
+          "fixture-agent-b"
+        ]
+      }
+    },
+    {
+      "check": "chain_link",
+      "target": "fixture-102#e40bb972abca",
+      "status": "pass",
+      "detail": {
+        "parent": "fixture-101#49b710bdb176",
+        "views": [
+          "fixture-agent-b",
+          "fixture-agent-c"
+        ]
+      }
+    },
+    {
+      "check": "chain_root",
+      "target": "GENESIS",
+      "status": "pass",
+      "detail": {
+        "root_digest": "6f465b2065fb16d2acd5cd65ebecc322119d03313b79612f1c45e8c05b00093e"
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "fixture-003#0beddb407134",
+      "status": "unverifiable",
+      "reason": "ts is null or missing (pre-fix entry: ts was not persisted or echoed)",
+      "detail": {
+        "views": [
+          "fixture-agent-a",
+          "fixture-agent-c"
+        ]
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "56573017-03bb-40b6-b296-b4f5f5df4de2#4359c7174652",
+      "status": "pass",
+      "detail": {
+        "recomputed": "4359c71746526ae0259c2682bb1bf7e69556608209a3321ee2e839addf84f232",
+        "views": [
+          "fixture-agent-a"
+        ]
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "fixture-002#47a30db76e86",
+      "status": "unverifiable",
+      "reason": "ts is null or missing (pre-fix entry: ts was not persisted or echoed)",
+      "detail": {
+        "views": [
+          "fixture-agent-b",
+          "fixture-agent-c"
+        ]
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "fixture-101#49b710bdb176",
+      "status": "pass",
+      "detail": {
+        "recomputed": "49b710bdb1761dc7b27c1796c382c112ad581c48f74a7e3caaacd3eaeba8c970",
+        "views": [
+          "fixture-agent-a",
+          "fixture-agent-b"
+        ]
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "ee4a4ed8-b2a7-46c2-8f65-53c8aea465a0#6f465b2065fb",
+      "status": "unverifiable",
+      "reason": "ts is null or missing (pre-fix entry: ts was not persisted or echoed)",
+      "detail": {
+        "views": [
+          "fixture-agent-a"
+        ]
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "fixture-001#da403cdabea3",
+      "status": "unverifiable",
+      "reason": "ts is null or missing (pre-fix entry: ts was not persisted or echoed)",
+      "detail": {
+        "views": [
+          "fixture-agent-a",
+          "fixture-agent-b"
+        ]
+      }
+    },
+    {
+      "check": "digest_recompute",
+      "target": "fixture-102#e40bb972abca",
+      "status": "pass",
+      "detail": {
+        "recomputed": "e40bb972abcab34b603a8712ebf8fc2159073a7cba324b9615bdd09dd45e56af",
+        "views": [
+          "fixture-agent-b",
+          "fixture-agent-c"
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "pass": 17,
+    "fail": 0,
+    "unverifiable": 4,
+    "total_calls": 10,
+    "verdict": "PASS"
+  }
+}
