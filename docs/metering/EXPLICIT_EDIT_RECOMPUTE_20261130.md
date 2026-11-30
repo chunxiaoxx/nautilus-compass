@@ -104,7 +104,7 @@ python -I ops/recompute_explicit_edit.py <数据目录> <输出json路径>
 
 ## 八、下一步与需要用户拍板的事
 
-1. 是否向 issue #212 回帖交付维护者要的三件套(拟文如下草稿,未发送,发出前需用户确认):
+1. 已回帖交付(2026-11-30,评论 7268378696;经用户当日授权)。回帖含维护者要的三件:Proposed inputs、Reproduction steps、Results,另加一句范围说明,并附本记录与脚本的仓库链接。原拟文留档如下:
    Proposed inputs: pinned Dataset revision `d3be3726…`, run `official-36778089853-1`, shards profiles/configurations/trials/rounds/tool-calls(SHA-256 与 dataset-index 内发布值一致);scoring method `docs/methodology.md` scoring v2, `scripts/result-aggregation.mjs` @ `6d2769d2…`。
    Reproduction steps: 下载上述 5 分片 + leaderboard.json,本地纯 stdlib 脚本按任务均衡均值重算 quality=0.75×first+0.25×final、score=quality×coverage;19 字段全部逐位复现。
    Public card 会显示:benchmark `explicit-edit/explicit-edit` v1(contract explicit-edit-v1)、Dataset revision `d3be3726…`、run/submission id、verifier/taskSet/configuration SHA-256、"recomputed from published data(未重跑基准)"的明示标注、公布值对复算值逐项对照表、零差异结论。

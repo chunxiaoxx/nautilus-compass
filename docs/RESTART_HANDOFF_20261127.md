@@ -107,8 +107,9 @@ Compass 的产品目标是把长期记忆、assay、jev 和 VerifyPack 做成能
 - [x] `recall.py`、`mcp_server.py`、`daemon_v33.py` 的仓库与线上差异已逐项登记。见 `docs/ops/RECALL_LATENCY_FIX_20261128.md` 第七节。
 - [x] 测试收集结果已落位,导入失败有明确归因。改为带基线的收集门 `ops/test_collection_gate.py` + `tests/collection_known_errors.txt`(6 条,均写明原因与归属)。
 - [x] 召回慢修复通过回归测试,线上版本有回滚点。提交 `c9632447`;回滚副本 `daemon_v33.py.bak-20261128-contenthash`;验收读数见上述运维记录第四、五节。
-- [ ] Explicit Edit 公开数据复算输入、版本和结果可独立复算。
-- [ ] A2A pilot 包完成内部验收字段。对方维护者 11-24 在该线程询问联合只读试点的时间表,尚未回复。
+- [x] Explicit Edit 公开数据复算输入、版本和结果可独立复算。见 `docs/metering/EXPLICIT_EDIT_RECOMPUTE_20261130.md`;19 个已发布字段逐位复现,未跑模型;11-30 已回帖交付(`alexshpunt/explicit-edit-benchmark#212`)。
+- [x] A2A pilot 包完成内部验收字段。见 `docs/pilots/A2A_X402_198_PILOT_PACKAGE_20261130.md`;11-30 已回帖提议两周只读试点。
+- [ ] A2A 试点执行:12/7 起每日一次云端只读核验,12/14 起加签名回执,12/13 与 12/20 各发一次 issue 汇总。这是对外的承诺。
 - [ ] 旧值守循环保持冻结,新工作从 G0 或 G1 的独立任务开始。
 
 ## 8. 当前结论
@@ -131,10 +132,11 @@ Compass 的产品目标是把长期记忆、assay、jev 和 VerifyPack 做成能
 
 [实测] 未开始:G3(Explicit Edit 公开数据复算)、G4(A2A 试点包)。
 
-[实测] 需要用户裁定:
+[实测] 11/30 用户裁定后已办:推送本地提交;发补丁版本 3.3.1 并建 GitHub Release;建安全公告草稿 GHSA-5f3j-px8j-54xj 并发报告人审阅;模真真 README 合作推荐位上线并回信;compass 信箱 780 封清零;回帖 A2A #198 的试点提议;Explicit Edit 复算交付;飞书发消息功能上线。控制快照里"笔记本勿写 memory"的指令,用户当日明示不适用,废止申请已发平台。
 
-1. 是否推送笔记本本地的未推送提交(含 CI 修复与 README 合作推荐位)。
-2. 是否发布补丁版本并随之发布安全公告;公告稿与联合复盘的发表位置。
-3. 机器卡(`v7-cron-tick-*` 等)是否移出检索池。
-4. A2A `google-agentic-commerce/a2a-x402#198` 联合只读试点的时间表回复。
-5. 笔记本实例 11/27 写入本机项目记忆的 4 条,与"compass 唯一写者=Mac"的定谳冲突,删除还是保留。
+[实测] 仍需用户裁定:
+
+1. 安全公告发布时是否申请 CVE 编号;12/3 前报告人无回音是否按稿发布。
+2. 机器卡(`v7-cron-tick-*` 等)是否移出检索池。
+3. A2A 试点期间的两次 issue 汇总评论(12/13、12/20)是否预先授权,以及每日核验程序部署到云端的排期。
+4. 模真真横幅文案里"买号/充值导航""公益站合集"两块是否向对方要一个去掉它们的版本。

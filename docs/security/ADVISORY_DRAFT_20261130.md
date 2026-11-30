@@ -1,5 +1,7 @@
 # Security advisory draft · 2026-11-30 (NOT PUBLISHED)
 
+> [实测·2026-11-30 进展] 3.3.1 已发布到 PyPI,GitHub Release 已建。GitHub Security Advisory 草稿已建:**GHSA-5f3j-px8j-54xj**(未发布,High,GitHub 按 CVSS 向量算得 8.2;pip 包 `>= 1.0.1, <= 3.3.0` → 修复 3.3.1;弱点 CWE-862、CWE-290、CWE-22;已登记报告人 GitHub 账号 shaikn6 为 reporter)。草稿全文已于 2026-11-30 11:53 发给报告人审阅;约定的口径是 12/3 前无回音则按稿发布。是否申请 CVE 编号待维护者定。
+
 > 状态:草稿。用途有两个:发给报告人 Nagizaaz Shaik 审阅(2026-11-28 回信里承诺的事),以及供维护者批准后录入 GitHub Security Advisory。
 > 未经维护者批准,不得发布。中文说明放在每节末尾的引用行里。
 
@@ -20,7 +22,7 @@ High · CVSS 3.1 `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N` = 8.1
 ## Affected versions
 
 - **Affected**: `>= 1.0.1, <= 3.3.0` on PyPI. The two routes were added in v1.0.1 (commit `65b5f219`, 2026-06-20) and ship in every release checked: tags v3.0.0, v3.0.1, v3.1.0, v3.1.2, v3.2.0, v3.3.0.
-- **Patched**: 3.3.1 (pending release). The fix is on `main` since commit `17e89e78` (2026-11-23); no release has been cut since.
+- **Patched**: 3.3.1 (released 2026-11-30). The fix is on `main` since commit `17e89e78` (2026-11-23); 3.3.1 is v3.3.0 plus only this fix.
 - **Scope**: only self-hosted instances of `compass_http_v09.py` that expose `/v1/v14/*` to a network. The hosted service at `compass.nautilus.social` was fixed on 2026-11-23: the server binds to loopback only and the public domain returns 404 for `/v1/*`.
 
 > [实测] 版本范围是逐个标签比对处理函数签名得出的;公网 404 与回环监听是 2026-11-28 从外网和服务器两侧实测的。
@@ -65,6 +67,6 @@ Reported by **Nagizaaz Shaik** through private disclosure, who also reviewed the
 
 ## Open decisions for the maintainer
 
-1. Cut the patch release (3.3.1) so the advisory has a patched version to point to.
-2. Confirm the severity vector, and whether to request a CVE ID.
-3. Approve the wording; then send this draft to the reporter for review before publishing, as promised.
+1. 发布安全公告:等报告人审阅(12/3 前无回音则按稿发布),发布时在 GitHub 上点 Publish。
+2. 是否在发布时向 GitHub 申请 CVE 编号(建议申请;草稿里尚未说明,给报告人的信里也没有提及)。
+3. 以下两条已在 2026-11-30 完成,留作记录:补丁版本 3.3.1 已发;草稿全文已发报告人审阅。
