@@ -12,7 +12,12 @@ cloud egress IP(43.160.239.61)在白名单。本模块把"ssh cloud 跑远端 ur
     python ops/feishu_read_via_cloud.py list-tables
     python ops/feishu_read_via_cloud.py count <table_id>
     python ops/feishu_read_via_cloud.py rows <table_id> [--limit N]
-    # 库用:from ops.feishu_read_via_cloud import list_tables, table_row_count
+    python ops/feishu_read_via_cloud.py send-text --file <正文文件> [--to <会话 id>] [--dry-run]
+    python ops/feishu_read_via_cloud.py recent [--limit N]          # 读回最近几条,用来验证发送
+    # 库用:from ops.feishu_read_via_cloud import list_tables, table_row_count, send_text, recent_messages
+
+2026-11-30 增加发消息:外部对接待办推送到用户的飞书点对点会话(同一条已验证的 cloud 中继通路)。
+正文一律从文件读,不走命令行参数,避免中文与引号在 shell 里被改写。
 """
 from __future__ import annotations
 
@@ -27,8 +32,14 @@ VAULT = Path(os.path.expanduser("~/.claude/.cache/.fde_api_secrets.env"))
 SSH_HOST = os.environ.get("COMPASS_CLOUD_SSH", "cloud")
 # FDE 管理 base(RGDK · v06 培训链)· 与 feishu_admin.py FDE_RGDK_BASE 一致
 DEFAULT_BASE = os.environ.get("FDE_RGDK_BASE", "RGDKbrtZ1aMcEOsZ2GcczeFknNg")
+# 用户的点对点会话(应用 cli_aaa8e75d34b89cb6);换会话用环境变量 COMPASS_FEISHU_CHAT_ID 或 --to,不改代码。
+DEFAULT_CHAT_ID = "oc_c9fbb71be60e8d64fb0c854078b05847"
 
-# 远端 payload:读金库无法(creds 走 env),纯 stdlib。stdin 收 {op,base,table_id,limit}。
+
+def _default_chat_id() -> str:
+    return os.environ.get("COMPASS_FEISHU_CHAT_ID") or DEFAULT_CHAT_ID
+
+# 远端 payload:读金库无法(creds 走 env),纯 stdlib。stdin 收 {op,base,table_id,limit,receive_id,text}。
 _REMOTE = r'''
 import os, sys, json, urllib.request, urllib.error
 API="https://open.feishu.cn/open-apis"
@@ -56,6 +67,22 @@ elif op=="rows":
     d=r.get("data",{})
     print(json.dumps({"code":r.get("code"),"msg":r.get("msg"),"total":d.get("total"),
                       "records":[it.get("fields",{}) for it in d.get("items",[])]},ensure_ascii=False,default=str))
+elif op=="send-text":
+    r=http(f"{API}/im/v1/messages?receive_id_type={req.get('receive_id_type','chat_id')}",
+           {"receive_id":req["receive_id"],"msg_type":"text",
+            "content":json.dumps({"text":req["text"]},ensure_ascii=False)},token=tok)
+    print(json.dumps({"code":r.get("code"),"msg":r.get("msg"),
+                      "message_id":(r.get("data") or {}).get("message_id")},ensure_ascii=False))
+elif op=="recent":
+    r=http(f"{API}/im/v1/messages?container_id_type=chat&container_id={req['receive_id']}"
+           f"&page_size={req.get('limit',3)}",token=tok)
+    items=[]
+    for it in (r.get("data") or {}).get("items") or []:
+        try: text=json.loads((it.get("body") or {}).get("content") or "{}").get("text","")
+        except Exception: text=""
+        items.append({"message_id":it.get("message_id"),"create_time":it.get("create_time"),
+                      "sender_type":(it.get("sender") or {}).get("sender_type"),"text":text[:120]})
+    print(json.dumps({"code":r.get("code"),"msg":r.get("msg"),"items":items},ensure_ascii=False))
 '''
 
 
@@ -77,11 +104,12 @@ def _load_creds() -> dict:
 
 
 def _run(op: str, base: str | None = None, table_id: str | None = None,
-         limit: int = 10) -> dict:
+         limit: int = 10, receive_id: str | None = None, text: str | None = None) -> dict:
     """经 cloud 跑一次远端读。creds 经 ssh 远端 env 传(不落盘)。"""
     creds = _load_creds()
     base = base or DEFAULT_BASE
-    payload = json.dumps({"op": op, "base": base, "table_id": table_id, "limit": limit})
+    payload = json.dumps({"op": op, "base": base, "table_id": table_id, "limit": limit,
+                          "receive_id": receive_id, "text": text})
     # 远端命令:env 赋值 + python3 从 stdin 收 payload。凭据在远端 shell 一次性 env,不写文件。
     remote_cmd = (
         f"FEISHU_APP_ID='{creds['FEISHU_APP_ID']}' "
@@ -118,20 +146,50 @@ def read_records(table_id: str, limit: int = 10, base: str | None = None) -> dic
     return _run("rows", base=base, table_id=table_id, limit=limit)
 
 
+def send_text(text: str, receive_id: str | None = None) -> dict:
+    """给一个会话发文本消息。返回 {"code", "msg", "message_id"};code 为 0 才算发出。"""
+    return _run("send-text", receive_id=receive_id or _default_chat_id(), text=text)
+
+
+def recent_messages(receive_id: str | None = None, limit: int = 3) -> dict:
+    """读回一个会话里最近的几条消息,用来独立验证 send_text 的结果。"""
+    return _run("recent", limit=limit, receive_id=receive_id or _default_chat_id())
+
+
+def _read_text(file_arg: str | None) -> str:
+    raw = sys.stdin.read() if file_arg in (None, "-") else Path(file_arg).read_text(encoding="utf-8")
+    return raw.strip()
+
+
 def main(argv=None) -> int:
     try:  # Windows 控制台默认 GBK · 飞书内容含 emoji/中文 → 强制 UTF-8 输出(errors=replace 兜底)
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
         pass
-    ap = argparse.ArgumentParser(description="经 cloud 白名单 IP 读飞书(治 99991401)")
-    ap.add_argument("op", choices=["list-tables", "count", "rows"])
+    ap = argparse.ArgumentParser(description="经 cloud 白名单 IP 读写飞书(治 99991401)")
+    ap.add_argument("op", choices=["list-tables", "count", "rows", "send-text", "recent"])
     ap.add_argument("table_id", nargs="?")
     ap.add_argument("--base", default=None)
     ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--to", default=None, help="会话 id;默认是用户的点对点会话")
+    ap.add_argument("--file", default=None, help="send-text 的正文文件;'-' 表示 stdin")
+    ap.add_argument("--dry-run", action="store_true", help="只预览要发的内容,不发送")
     a = ap.parse_args(argv)
     if a.op in ("count", "rows") and not a.table_id:
         ap.error(f"{a.op} 需要 table_id")
-    res = _run(a.op, base=a.base, table_id=a.table_id, limit=a.limit)
+    target = a.to or _default_chat_id()
+    if a.op == "send-text":
+        text = _read_text(a.file)
+        if not text:
+            sys.exit("[err] 正文为空,未发送")
+        if a.dry_run:
+            print(f"[dry-run] 会话 {target} · {len(text)} 字符,未发送:\n{text}")
+            return 0
+        res = _run("send-text", receive_id=target, text=text)
+    elif a.op == "recent":
+        res = _run("recent", limit=a.limit, receive_id=target)
+    else:
+        res = _run(a.op, base=a.base, table_id=a.table_id, limit=a.limit)
     print(json.dumps(res, indent=2, ensure_ascii=False, default=str))
     return 0 if res.get("code") in (0, None) else 1
 
