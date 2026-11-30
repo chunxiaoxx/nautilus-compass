@@ -1,0 +1,19 @@
+# 测试收集门的已知失败基线(ops/test_collection_gate.py 读取)。
+# 只对"这里没登记的导入失败"变红;条目修好后请删掉对应行——留着不删,门会每轮提示。
+#
+# 格式,一行一条:
+#   <模块路径> [平台标记,可省] <原因>
+# 平台标记取 win / darwin / linux;写了就只在该平台算"已登记",在别的平台上失败仍算新增失败。
+# 原因要写清楚"为什么导入不了"和"归谁处理",不要只写"known error"。
+
+# ── 蒸馏线:顶层 import fcntl(POSIX 专有模块),Windows 上不存在 ──
+tests/test_distill_publication_review.py [win] 顶层 import fcntl(POSIX 专有模块),Windows 上不存在;归属蒸馏线
+tests/test_distill_tool_evidence.py [win] 顶层 import fcntl(POSIX 专有模块),Windows 上不存在;归属蒸馏线
+tests/test_memory_fuel_candidates.py [win] 顶层 import fcntl(POSIX 专有模块),Windows 上不存在;归属燃料线
+tests/test_semantic_review_queue.py [win] 顶层 import fcntl(POSIX 专有模块),Windows 上不存在;归属蒸馏复核线
+tests/test_semantic_review_worker_progress.py [win] 顶层 import fcntl(POSIX 专有模块),Windows 上不存在;归属蒸馏复核线
+
+# ── 蒸馏复核线:被测模块从未入库 ──
+# 这份测试(2026-11-18 提交)从 tools/distill_pilot/ 导入 model_backends,但该文件在仓库里和干净检出里都不存在,
+# 推测只在跑蒸馏的 Mac 上有。修法二选一:把 model_backends.py 入库,或让测试在模块缺失时跳过。
+tests/test_semantic_review_worker_progress.py [linux] 缺 model_backends(tools/distill_pilot/ 下,从未入库);归属蒸馏复核线

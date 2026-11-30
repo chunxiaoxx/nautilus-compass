@@ -174,15 +174,20 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
-        run: pytest tests/test_mcp_server.py tests/test_a2a_adapter.py tests/test_merkle_chain.py tests/gep tests/test_wall_receipts_verify.py tests/test_default_project_flood_exclusion.py tests/test_default_project_cache.py tests/test_daemon_v33_content_hash_cache.py -q
+        run: pytest tests/test_mcp_server.py tests/test_a2a_adapter.py tests/test_merkle_chain.py tests/gep tests/test_wall_receipts_verify.py tests/test_default_project_flood_exclusion.py tests/test_default_project_cache.py tests/test_daemon_v33_content_hash_cache.py tests/test_collection_gate.py -q
       # 2026-11-28 · CI 盲区根修:上面的清单是写死的,清单外的测试文件导入失败时 CI 照样绿
-      # (实例:tests/test_lifecycle_fuse.py 自 10/30 起导入即失败约四周无人知)。这一步只收集不执行,
-      # 任何一个测试模块导入失败都会让 CI 变红。
+      # (实例:tests/test_lifecycle_fuse.py 自 10/30 起导入即失败约四周无人知)。
+      # 2026-11-30 · 改为带基线的收集门:直接跑 `pytest --collect-only` 会被"导入时 sys.exit"的模块
+      # 整个打断(11/28 实证,当次 CI 变红的原因)。收集门逐模块隔离导入;已知失败登记在
+      # tests/collection_known_errors.txt,只对新增失败变红。
       - name: Test collection health (every test module must import)
         env:
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
-        run: pytest --collect-only -q
+        run: |
+          # 两个服务端测试模块顶层导入 compass_http_v09,而 fastapi 不在包的基础依赖里
+          pip install fastapi
+          python ops/test_collection_gate.py
 
   v10-v7-governance-smoke:
     name: v1.0 V7 governance demo (lock+dispatch+audit)
