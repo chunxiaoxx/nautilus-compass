@@ -16,9 +16,9 @@ stored here: the draft was unpublished material sent for review.
 
 Order used on 2026-11-30:
 
-1. `mzz_mcp_probe.py <endpoint> <out> calls.json` with 13 `compare_model_prices` calls (one per model, `limit: 1`). The response's `source_url` gives each model's slug.
+1. `mzz_mcp_probe.py <endpoint> <out> calls.json` with 13 `compare_model_prices` calls, one per model (`limit: 1`), in the order the models appear in the draft. The response's `source_url` gives each model's slug.
 2. Fetch `/models/{slug}.md` and `/models/{slug}` for the 13 slugs, one request per second.
-3. `mzz_draft_check.py draft.txt models_dir endpoint_dir`, then `mzz_model_sellers.py draft.txt models_dir .`
+3. `mzz_draft_check.py draft.txt models_dir endpoint_dir`, then `mzz_model_sellers.py draft.txt models_dir endpoint_dir` (both read the 13 saved endpoint responses).
 4. `mzz_table_check.py verification-methodology.md` on the file from the partner's public data repository.
 5. `sitemap_stats.py sm_reports_ 5 sm_providers_ 3` on the saved sitemap files.
 
