@@ -185,8 +185,9 @@ jobs:
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
         run: |
-          # 两个服务端测试模块顶层导入 compass_http_v09,而 fastapi 不在包的基础依赖里
-          pip install fastapi
+          # 测试模块的导入依赖:compass_http_v09 需要 fastapi;另有三个测试模块顶层导入 jwt 与 cryptography。
+          # 这几个包都不在 package 的基础依赖里,清单与 release.yml 的发布门保持一致。
+          pip install fastapi pyjwt cryptography
           python ops/test_collection_gate.py
 
   v10-v7-governance-smoke:
