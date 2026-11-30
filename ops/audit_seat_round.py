@@ -201,10 +201,43 @@ def notify(level: str, summary: str) -> None:
         pass
 
 
+A2A_EVIDENCE_DIR = ROOT / "docs" / "evidence" / "a2a_pilot"
+A2A_REMOTE_DIR = "/home/ubuntu/compass-evidence/a2a_pilot"
+A2A_PILOT_START, A2A_PILOT_END = "2026-12-07", "2026-12-20"  # 对 google-agentic-commerce/a2a-x402#198 承诺的试点窗口
+
+
+def collect_a2a_evidence(rep: "Report") -> None:
+    """把云端每日只读核验产出的证据包拉回仓库(只新增,不覆盖已有文件),并入本轮提交。
+
+    云端 crontab 08:30 跑 /home/ubuntu/compass-ops/a2a_pilot_daily.sh(窗口 12/07–12/20),本席 09:30 拉。
+    窗口内当天该有的证据包没拉到 → 黄。任何失败只记一行,不影响体检。
+    """
+    A2A_EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["ssh", "-o", "ConnectTimeout=10", "-o", "BatchMode=yes", "cloud",
+                        f"ls {A2A_REMOTE_DIR}/*.json 2>/dev/null | xargs -n1 basename"],
+                       capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
+    remote = [line.strip() for line in (r.stdout or "").splitlines() if line.strip().endswith(".json")]
+    if r.returncode != 0 and not remote:
+        rep.add("A2A 试点证据", "UNREACH", "云端清单取不到", (r.stderr or "")[-60:])
+        return
+    new = [name for name in remote if not (A2A_EVIDENCE_DIR / name).exists()]
+    for name in new:
+        subprocess.run(["scp", "-q", "-o", "ConnectTimeout=10", "-o", "BatchMode=yes",
+                        f"cloud:{A2A_REMOTE_DIR}/{name}", str(A2A_EVIDENCE_DIR / name)],
+                       capture_output=True, timeout=120)
+    pulled = [name for name in new if (A2A_EVIDENCE_DIR / name).exists()]
+    today = time.strftime("%Y-%m-%d")
+    if A2A_PILOT_START <= today <= A2A_PILOT_END and not (A2A_EVIDENCE_DIR / f"a2a_readonly_{today}.json").exists():
+        rep.add("A2A 试点证据", "AMBER", f"今日证据未到(新增 {len(pulled)})", "云端 08:30 应已产出")
+    else:
+        rep.add("A2A 试点证据", "GREEN", f"云端 {len(remote)} 个,本次拉回 {len(pulled)} 个")
+
+
 def main() -> int:
     ROUNDS.mkdir(parents=True, exist_ok=True)
     rep = Report()
-    for p in (probe_loop, probe_canary, probe_repo, probe_governance, probe_soul, probe_judge, probe_mailbox, probe_github):
+    for p in (probe_loop, probe_canary, probe_repo, probe_governance, probe_soul, probe_judge, probe_mailbox, probe_github,
+              collect_a2a_evidence):
         try:
             p(rep)
         except Exception as e:  # noqa: BLE001
@@ -224,9 +257,10 @@ def main() -> int:
     if reds:
         notify(worst, " | ".join(reds)[:200])
     try:
-        subprocess.run(["git", "add", "runtime/audit"], cwd=ROOT, capture_output=True, timeout=30)
-        subprocess.run(["git", "commit", "-q", "-m", f"chore(audit): 审计席例行体检 {ts} 总判{worst}"],
-                       cwd=ROOT, capture_output=True, timeout=30)
+        staged = subprocess.run(["git", "add", "runtime/audit", "docs/evidence/a2a_pilot"], cwd=ROOT, capture_output=True, timeout=30)
+        if staged.returncode == 0:
+            subprocess.run(["git", "commit", "-q", "-m", f"chore(audit): 审计席例行体检 {ts} 总判{worst}"],
+                           cwd=ROOT, capture_output=True, timeout=30)
     except Exception:  # noqa: BLE001
         pass
     print(f"\n总判: {worst} · 报告: runtime/audit/seat_rounds/{ts}.md")
