@@ -8,3 +8,4 @@
 - 20261127-093018 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=AMBER; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=AMBER; PR 机审器(cloud)=GREEN; 平台信箱未读=AMBER; GitHub 草稿 PR 积压=GREEN
 - 20261128-093010 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=GREEN; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=AMBER; PR 机审器(cloud)=GREEN; 平台信箱未读=AMBER; GitHub 草稿 PR 积压=GREEN
 - 20261129-093010 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=GREEN; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=AMBER; PR 机审器(cloud)=GREEN; 平台信箱未读=GREEN; GitHub 草稿 PR 积压=GREEN
+- 20261130-093011 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=GREEN; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=AMBER; PR 机审器(cloud)=GREEN; 平台信箱未读=AMBER; GitHub 草稿 PR 积压=GREEN
