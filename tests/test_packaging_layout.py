@@ -164,6 +164,29 @@ def _normalize(name: str) -> str:
 KNOWN_MISSING_LOCAL_MODULES = {"feishu_client"}
 
 
+def _local_module_names(use_git: bool = True) -> set:
+    """仓库里所有本地模块与包的名字。优先用 git 的文件清单(稀疏检出里它也是完整的);
+    没有 git 时(例如从压缩包解出来的代码树)回退到文件系统扫描——否则会把自己的模块都当成第三方库。"""
+    tracked = None
+    if use_git:
+        proc = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True,
+                              encoding="utf-8", timeout=60)
+        if proc.returncode == 0:
+            tracked = [Path(name) for name in proc.stdout.splitlines() if name.endswith(".py")]
+    if tracked is None:
+        tracked = [p for p in ROOT.rglob("*.py") if ".git" not in p.parts and "__pycache__" not in p.parts]
+    names = {p.stem for p in tracked}
+    names |= {p.parent.name for p in tracked if p.name == "__init__.py"}
+    return names
+
+
+def test_local_module_names_work_with_and_without_git():
+    """两种方式都要认得出本地模块;少认一个,依赖声明检查就会把自己的模块报成"未声明的第三方库"。"""
+    for use_git in (True, False):
+        names = _local_module_names(use_git)
+        assert {"mcp_durable", "metamemory", "judges", "recall", "compass_client"} <= names, (use_git, sorted(names)[:20])
+
+
 def test_third_party_imports_are_declared_somewhere():
     """会进包的代码直接 import 的第三方库,必须在基础依赖或某个可选依赖组里声明过。
     此前 26 个直接引用只声明了 1 个。可选依赖组可以不装,但不能没有声明。"""
@@ -174,11 +197,8 @@ def test_third_party_imports_are_declared_somewhere():
     for group in data["project"].get("optional-dependencies", {}).values():
         for requirement in group:
             declared.add(_normalize(re.split(r"[\s<>=!~;\[]", requirement.strip(), maxsplit=1)[0]))
-    # 本地模块以 git 的文件清单为准,这样在稀疏检出里也不会把没检出的目录误判成第三方库
-    tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True,
-                             encoding="utf-8", timeout=60).stdout.splitlines()
-    local_anywhere = {Path(name).stem for name in tracked if name.endswith(".py")}
-    local_anywhere |= {Path(name).parent.name for name in tracked if Path(name).name == "__init__.py"}
+    # 本地模块的名字清单:有 git 用文件清单,没有就扫文件系统
+    local_anywhere = _local_module_names()
     mapping = data["tool"]["setuptools"]["package-dir"]
     sources = list(ROOT.glob("*.py")) + [q for d in mapping.values() if d not in (".", "") for q in (ROOT / d).rglob("*.py")]
     used = set()
