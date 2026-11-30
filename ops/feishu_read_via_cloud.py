@@ -74,8 +74,9 @@ elif op=="send-text":
     print(json.dumps({"code":r.get("code"),"msg":r.get("msg"),
                       "message_id":(r.get("data") or {}).get("message_id")},ensure_ascii=False))
 elif op=="recent":
+    # 排序必须显式写:实测不写时接口返回的是会话里最早的几条,读不到刚发出的消息。
     r=http(f"{API}/im/v1/messages?container_id_type=chat&container_id={req['receive_id']}"
-           f"&page_size={req.get('limit',3)}",token=tok)
+           f"&page_size={req.get('limit',3)}&sort_type=ByCreateTimeDesc",token=tok)
     items=[]
     for it in (r.get("data") or {}).get("items") or []:
         try: text=json.loads((it.get("body") or {}).get("content") or "{}").get("text","")

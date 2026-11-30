@@ -148,7 +148,8 @@ def test_recent_reads_back_the_last_messages(fake_cloud, tmp_path, capsys):
     request = fake_cloud._state["requests"][-1]
     assert request["method"] == "GET"
     assert "/im/v1/messages?container_id_type=chat&container_id=" + DEFAULT_CHAT in request["url"]
-    assert request["url"].endswith("page_size=2")
+    # 排序必须显式:实测不写时接口返回的是会话里最早的几条,读不到刚发出的消息
+    assert "&page_size=2" in request["url"] and request["url"].endswith("&sort_type=ByCreateTimeDesc")
     items = json.loads(capsys.readouterr().out)["items"]
     assert items[0]["message_id"] == "om_fake_1" and items[0]["text"] == "读回验证"
 
