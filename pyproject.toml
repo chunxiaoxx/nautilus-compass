@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nautilus-compass"
-version = "3.3.1"
+version = "3.3.2"
 description = "Cross-agent memory layer with a write-time-zero-LLM design · LongMemEval-S 500q head-to-head retrieval P@1 0.890 vs mem0 0.774 · e2e 42.6% → 75.4% · MCP + A2A · drift detection · local-first"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -31,6 +31,9 @@ classifiers = [
 
 dependencies = [
     "sentence-transformers>=2.7",
+    # 2026-11-30 · MCP 工具路径上会延迟导入的运行依赖(此前未声明,pip 安装后调用对应工具才报缺包)
+    "PyYAML>=6",
+    "numpy>=1.24",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +42,17 @@ rerank = ["sentence-transformers>=2.7"]   # CrossEncoder included
 fast-download = ["hf_transfer>=0.1"]
 dev = ["pytest>=7", "pytest-cov", "ruff"]
 e2ee = ["pynacl>=1.5"]                    # libsodium · v1.0 default
+# 2026-11-30 · 守护进程(BGE 常驻服务)单独运行时才需要的依赖;inotify 在 Windows 上不可用
+daemon = ["psutil>=5.9", "rank-bm25>=0.2.6", "torch>=2.1", "inotify-simple>=1.3; sys_platform != 'win32'"]
+# 2026-11-30 · HTTP 服务与托管 MCP(compass_http_v09.py、mcp_http_server.py、auth_api.py、middleware/)所需的依赖。
+# 版本下限取保守值:只保证能解析安装,未经逐版本实测。
+http = [
+    "fastapi>=0.110", "starlette>=0.36", "anyio>=4.0", "pydantic>=2.5", "uvicorn>=0.27", "httpx>=0.27",
+    "mcp>=1.2", "PyJWT>=2.8", "python-jose[cryptography]>=3.3", "cryptography>=42",
+    "psycopg2-binary>=2.9", "psycopg[binary]>=3.1",
+]
+# 2026-11-30 · Gemini 评审judge(默认关闭,按需安装)
+judge-gemini = ["google-genai>=1.0"]
 # 2026-09-16 removed: nautilus = ["nautilus-agent>=0.5"] (platform SDK)
 # nautilus-agent is an internal wheel — not on PyPI, no public repo — and uv's
 # universal lock resolves ALL extras, so any external `uv sync` (Glama's Docker
@@ -62,8 +76,11 @@ compass-session-writer = "nautilus_compass.session_writer:main"
 # v1.6.2 was broken — only top-level was packaged, so `nautilus_compass.sdk`
 # and `nautilus_compass.middleware` imports failed at install time.
 # Explicit list (not `find`) avoids setuptools treating tests/, scripts/, etc as packages.
-packages = ["nautilus_compass", "nautilus_compass.sdk", "nautilus_compass.middleware", "nautilus_compass.storage", "nautilus_compass.proof", "nautilus_compass.drift", "nautilus_compass.recall_pkg", "nautilus_compass.skills_pkg", "nautilus_compass.judges", "nautilus_compass.assay", "gep"]
-package-dir = {"nautilus_compass" = ".", "nautilus_compass.sdk" = "sdk", "nautilus_compass.middleware" = "middleware", "nautilus_compass.storage" = "storage", "nautilus_compass.proof" = "proof", "nautilus_compass.drift" = "drift", "nautilus_compass.recall_pkg" = "recall_pkg", "nautilus_compass.skills_pkg" = "skills_pkg", "nautilus_compass.judges" = "judges", "nautilus_compass.assay" = "assay", "gep" = "gep"}
+# 2026-11-30: mcp_durable 与 metamemory 两个子包补进包内——包内代码按裸名导入它们(前者在 mcp_server.py 顶层,
+# 后者在 recall.py 的工具路径上),此前都没打进去,pip 安装后 compass-mcp 启动即崩、部分工具一调用就报错
+# (自首个发布版起如此;仓库里的测试都从仓库根目录运行所以没暴露)。
+packages = ["nautilus_compass", "nautilus_compass.sdk", "nautilus_compass.middleware", "nautilus_compass.storage", "nautilus_compass.proof", "nautilus_compass.drift", "nautilus_compass.recall_pkg", "nautilus_compass.skills_pkg", "nautilus_compass.judges", "nautilus_compass.assay", "nautilus_compass.mcp_durable", "nautilus_compass.metamemory", "gep"]
+package-dir = {"nautilus_compass" = ".", "nautilus_compass.sdk" = "sdk", "nautilus_compass.middleware" = "middleware", "nautilus_compass.storage" = "storage", "nautilus_compass.proof" = "proof", "nautilus_compass.drift" = "drift", "nautilus_compass.recall_pkg" = "recall_pkg", "nautilus_compass.skills_pkg" = "skills_pkg", "nautilus_compass.judges" = "judges", "nautilus_compass.assay" = "assay", "nautilus_compass.mcp_durable" = "mcp_durable", "nautilus_compass.metamemory" = "metamemory", "gep" = "gep"}
 
 [tool.setuptools.package-data]
 "nautilus_compass" = ["anchors*.json", "*.sh"]

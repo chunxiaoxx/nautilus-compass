@@ -30,7 +30,7 @@ from mcp_durable.event_store import EventStore
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "nautilus-compass"
-SERVER_VERSION = "3.3.1"  # 2026-10-04 四处版本一次对齐(pyproject/package.json/plugin.json/server);3.3.0 = assay 子包(verdict schema v2 校验正本+challenge/errata 提交侧 schema)
+SERVER_VERSION = "3.3.2"  # 2026-11-30 五处版本对齐(pyproject/package.json/plugin.json/server/__init__);3.3.2 = 修 pip 安装后 compass-mcp 启动即崩;此前注释:2026-10-04 四处版本一次对齐(pyproject/package.json/plugin.json/server);3.3.0 = assay 子包(verdict schema v2 校验正本+challenge/errata 提交侧 schema)
 DAEMON_HOST = "127.0.0.1"
 DAEMON_PORT = 9876
 DAEMON_TIMEOUT = 30.0

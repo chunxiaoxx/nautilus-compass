@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.3.2] · 2026-11-30 — 修 pip 安装后 compass-mcp 启动即崩
+
+- **现象**:`pip install nautilus-compass` 之后运行 `compass-mcp`,报 `ModuleNotFoundError: No module named 'mcp_durable'`。自首个发布版起如此;仓库里的测试都从仓库根目录运行,所以一直没暴露。
+- **原因**:一是 `mcp_durable` 子包没有打进包;二是包内代码按仓库根目录的写法互相导入(共 27 处,其中 1 处在启动时执行,其余在具体工具被调用时执行),从仓库运行成立,pip 安装后不成立。
+- **修复**:`mcp_durable` 子包补进包;包初始化时把包所在目录追加到 `sys.path` 末尾作为安装态兜底(不抢占其它同名模块)。这是兜底而非长策,显式的包内导入列入 3.4.0。
+- **依赖声明补齐**:此前只声明了 `sentence-transformers`。补上工具路径会用到的 `PyYAML` 与 `numpy`;新增可选依赖组 `daemon`(守护进程单独运行所需:psutil、rank-bm25、Linux/macOS 上的 inotify-simple)与 `judge-gemini`(Gemini 评审)。
+- **版本号对齐**:`nautilus_compass.__version__` 此前停在 2.3.0,现在与发布版本一致,并纳入同步测试。
+- **新增回归测试** `tests/test_packaging_layout.py`:按 pyproject 的打包清单把仓库文件摆成安装后的目录结构,在隔离子进程里导入每个命令行入口、触发延迟导入、跑 MCP 的 initialize 与 tools/list 握手。修复前 4 例全红。
+- 内容 = 3.3.1 + 本项修复,不含其它改动。
+
 ## [3.3.1] · 2026-11-30 — 安全补丁:v14 路由鉴权与项目边界
 
 - `/v1/v14/recall` 与 `/v1/v14/ingest_obs` 只认已验证的 Bearer JWT,身份不再取自 `X-User-ID` / `X-Tenant-ID` 请求头;项目名只认服务端的"用户到项目"映射(`COMPASS_V14_PROJECT_MAP`),不在映射内的项目返回 403,路径逃逸随之关闭。修复提交 `17e89e78`。
