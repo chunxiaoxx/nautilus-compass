@@ -1,0 +1,10 @@
+{
+ "algorithm": "Ed25519",
+ "created_at": "2026-12-01T03:07:31Z",
+ "key_id": "186c8a1066086600",
+ "label": "A2A-X402 #198 pilot evidence receipts, cloud runner",
+ "public_key": "31cdabc630491a52e2fecfec5438b4a0451348570bfcfd0775085cc8007114b3",
+ "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAMc2rxjBJGlLi/s/sVDi0oEUTSFcL/P0HdQhcyABxFLM=\n-----END PUBLIC KEY-----",
+ "purpose": "signs A2A-X402 #198 pilot evidence receipts (docs/evidence/a2a_pilot)",
+ "schema": "nautilus-compass.a2a-pilot-key/1"
+}
