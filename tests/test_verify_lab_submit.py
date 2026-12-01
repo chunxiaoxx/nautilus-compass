@@ -7,8 +7,6 @@ make, the polling stop condition, and the promise that the scenario token never 
 import importlib.util
 import json
 import threading
-import urllib.error
-import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
