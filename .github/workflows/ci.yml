@@ -176,7 +176,7 @@ jobs:
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
         # 2026-12-01:此前清单漏了 11/30 新增的两个测试文件,它们只被收集门导入、从不执行;连同今晚新增的三个一并列入。
-        run: pytest tests/test_mcp_server.py tests/test_a2a_adapter.py tests/test_merkle_chain.py tests/gep tests/test_wall_receipts_verify.py tests/test_default_project_flood_exclusion.py tests/test_default_project_cache.py tests/test_daemon_v33_content_hash_cache.py tests/test_collection_gate.py tests/test_packaging_layout.py tests/test_version_sync.py tests/test_a2a_readonly_check.py tests/test_feishu_send_text.py tests/test_a2a_receipt.py tests/test_a2a_pilot_daily_wrapper.py tests/test_audit_seat_a2a_receipts.py -q
+        run: pytest tests/test_mcp_server.py tests/test_a2a_adapter.py tests/test_merkle_chain.py tests/gep tests/test_wall_receipts_verify.py tests/test_default_project_flood_exclusion.py tests/test_default_project_cache.py tests/test_daemon_v33_content_hash_cache.py tests/test_collection_gate.py tests/test_packaging_layout.py tests/test_version_sync.py tests/test_a2a_readonly_check.py tests/test_feishu_send_text.py tests/test_a2a_receipt.py tests/test_a2a_pilot_daily_wrapper.py tests/test_audit_seat_a2a_receipts.py tests/test_verify_lab_relay.py -q
       # 2026-11-28 · CI 盲区根修:上面的清单是写死的,清单外的测试文件导入失败时 CI 照样绿
       # (实例:tests/test_lifecycle_fuse.py 自 10/30 起导入即失败约四周无人知)。
       # 2026-11-30 · 改为带基线的收集门:直接跑 `pytest --collect-only` 会被"导入时 sys.exit"的模块
