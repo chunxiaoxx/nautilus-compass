@@ -75,7 +75,7 @@ def main(argv):
         print(__doc__)
         return 2
     mode = argv[1]
-    for path in argv[3:] if mode != "grep" else argv[4:]:
+    for path in argv[3:]:
         parser, lines = parse(path)
         print(f"===== {path}  ({len(lines)} text lines, {len(parser.links)} links)")
         print(f"[title] {parser.title.strip()}")
