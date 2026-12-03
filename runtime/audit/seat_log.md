@@ -11,3 +11,4 @@
 - 20261130-093011 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=GREEN; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=AMBER; PR 机审器(cloud)=GREEN; 平台信箱未读=AMBER; GitHub 草稿 PR 积压=GREEN
 - 20261201-093016 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=GREEN; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=GREEN; PR 机审器(cloud)=GREEN; 平台信箱未读=GREEN; GitHub 草稿 PR 积压=GREEN; A2A 试点证据=GREEN; A2A 回执=AMBER
 - 20261202-093206 · **RED** · Mac 值守 loop=RED; 通道金丝雀=GREEN; 仓 CI 盲区(ahead)=GREEN; 治理欠账 M1-M3=AMBER; soul 自改(cloud)=GREEN; PR 机审器(cloud)=GREEN; 平台信箱未读=AMBER; GitHub 草稿 PR 积压=GREEN; collect_a2a_evidence=UNREACH
+- 20261203-093007 · **AMBER** · Mac 值守 loop=UNREACH; 通道金丝雀=UNREACH; 仓 CI 盲区(ahead)=UNREACH; 治理欠账 M1-M3=UNREACH; soul 自改(cloud)=UNREACH; PR 机审器(cloud)=AMBER; 平台信箱未读=AMBER; GitHub 草稿 PR 积压=UNREACH; A2A 试点证据=UNREACH
