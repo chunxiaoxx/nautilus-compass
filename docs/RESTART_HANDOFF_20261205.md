@@ -119,3 +119,34 @@
 - 平台信箱:`python scripts/platform_mail.py check --to compass`;发函:`send platform <trace> <标题> <正文文件> --deadline "<日期 时间>"`。
 - 云端一日看一遍:服务状态、nginx 日志里 `/mcp` 的状态码、嵌入服务日志的逐出行数、磁盘。
 - 安全公告的 CVE:`gh api repos/chunxiaoxx/nautilus-compass/security-advisories/GHSA-5f3j-px8j-54xj --jq .cve_id`。
+
+## 九、12/5 深夜补记(用户三问:三家验真的渠道、12 个记忆文件里的密码、类似 Glama 的情况)
+
+**三家验真(GPT、Claude、Gemini):用户说要做,渠道我们已有,尚未开跑。**
+
+- 渠道[实测 12/5 22:47]:自建中转站 `https://api.chunxiao.wang/v1`(new-api;密钥变量 `RELAY_API_KEY` 在云端 `/home/ubuntu/nautilus-v5/.env`,这是 v5 的配置,只读取,不改不印),不带令牌回 401。Code80(`https://code.ai80.vip/v1`,10/24 起替代 qixuw)提供 claude-opus-5-5、claude-sonnet-5-5、gpt-6-astra、gpt-6.1-sol、gpt-5.6-sol;Gemini 走中转站的 google-vertex 渠道(飞书告警里的 #9)。渠道与并发的读数在 `ops/ali30q/relay_capacity.json`:Code80 的 opus 上游拒绝并发,只能串行,而且是思考型,那边把 max_tokens 放到了 98304。
+- 没找到 Code80 的直连密钥在哪台机器上;用自建中转站作上游就不需要它。
+- 跑法(建议,未执行):转发端上游填自建中转站;三家各两个场景——原样透传旗舰型号(预期"身份一致";注意这同时在验 Code80 的货,判"不符"时分不清是 Code80 换了货还是验真方误报),以及对外写旗舰、实际转同家小型号(预期"身份不符");每场景先 2 次。转发端要先改两处:同场景内串行(Code80 不吃并发,验真方是 3 路并发采样,不改会出 499);输出上限按思考型放到 8192 以上。先拿便宜型号单跑 1 次试水。费用没底:Code80 单价不明,10/24 那天 421 次调用实扣 69 美元(有 89% 缓存命中),验真采样没有缓存命中,得先定一个预算上限。
+- 模真真没给过密钥或预算(线程 36 封逐封搜过):合作是"免费资源置换,不涉及固定费和分成"。
+
+**12 个被排除的记忆文件里是什么(用户问;只看掩码,没打印明文):**
+
+- 像是真的:①平台生产库 `nautilus_production` 的口令(用户 nautilus_user,12 位),出现在 compass 两个记忆文件(9 月、10 月写的)和 nautilus-core 一个里,多半仍是现行口令;②一把 MiniMax 的 API 密钥(7 月的 zenmind 项目状态文件);③quantum_buddha 本地项目的一个 JWT 密钥(46 位);④两个本地弱口令(本机 Postgres 的默认口令、本机代理的测试账号)。
+- 另外 5 个是文档里的占位写法(`your_..._key`、`[TOKEN]`、`process.env...`),扫描误报。
+- 都没有同步到云端,在排除清单 `~/.claude/.cache/memory_sync_exclusions.txt` 里。清不清、要不要轮换生产库口令由用户定;轮换生产库口令牵动平台和其他框。
+
+**类似 Glama 的情况(用户问):对外面上过期的东西。盘点[实测 12/5]:**
+
+| 对外面 | 现状 | 现在应是 |
+|---|---|---|
+| Glama 目录页 | 构建失败(12/2 来信);页面显示 3.3.0 | 3.3.2;`Dockerfile` 要修 |
+| MCP 注册表 `io.github.chunxiaoxx/nautilus-compass` | 线上是 1.6.1,描述还是 5 月的"LongMemEval-S 56.6%" | 3.3.2;仓内 `server.json` 写的 3.1.1 与 3.0.1 也没发布过 |
+| npm `nautilus-compass-mcp` | 最新 1.6.2(2026-05-18) | 3.3.2;仓内 `npm/package.json` 写 3.1.1,没发布 |
+| 仓库 `Dockerfile` | 标 0.9.5 与"56.6%";漏拷 11 个包目录;启动命令不是 MCP | 重写并实际构建 |
+| 官网落地页 compass.nautilus.social | 页面写着 2.0.19 | 3.3.2 |
+| Smithery、mcp.so、PulseMCP、Discord showcase | 9 月提交过,现状没核 | 逐项核 |
+| PyPI、GitHub Release、插件清单、`pyproject`/根 `package.json` | 3.3.2,一致 | — |
+
+修的顺序建议:先 `Dockerfile`(连带 Glama),再 `server.json` 与注册表,再 npm,再落地页,最后逐个目录核现状。
+
+**索引预热的状态。** compass 项目 1,270 个文件,云端按需嵌入,跑了 4 轮(每轮 300 秒)后约嵌入 350 个,之后的请求 0.3 秒就回、不再触发填充,原因没查清。仓里的 `ops/index_warmup_9876.py` 靠应答里的 `coverage` 字段,云端这版 daemon 不返回这个字段,照搬会空转(今晚空转了 1,600 多次,两个临时单元都已停)。新会话里先查填充为什么停,再写适配云端这版的预热。没预热完之前,该项目的召回每次约 30–39 秒。
