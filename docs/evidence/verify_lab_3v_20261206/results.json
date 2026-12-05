@@ -1,0 +1,187 @@
+{
+ "schema": "verify-lab-record/v1",
+ "what": "First three-vendor round (Claude and GPT only; the self-built relay listed no Gemini model) submitted 2026-12-05 23:53 to 2026-12-06 00:11. Upstream of our relay was the organisation own relay station, not an official API, so a mismatch on a passthrough scenario is not by itself a verifier error.",
+ "plan": "docs/outreach/MOZHENZHEN_NUMBER_CHECK_20261130.md section 12",
+ "runs": [
+  {
+   "run": "opus-pass",
+   "attempt": "opus-pass-1",
+   "scenario": "opus-pass",
+   "advertised": "claude-opus-5-5",
+   "upstream": "claude-opus-5-5",
+   "job_id": 25689,
+   "tracking_id": "MZZJ00025689",
+   "state": "succeeded",
+   "started_at": "2026-12-05T23:53:55.488862+08:00",
+   "finished_at": "2026-12-05T23:57:22.279968+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR20261205155650D37F48",
+    "conclusion": "身份不符",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "result_code": "high_risk",
+    "public_status": "published",
+    "sample_count": 6,
+    "token_usage_observed": 4654
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 0,
+    "model_consistency": 0,
+    "valid_answer_count": 3,
+    "sample_count": 3,
+    "matched_model": "gpt-5.6-luna",
+    "attribution_top3": [
+     {
+      "model": "gpt-5.6-luna",
+      "probability": 1.0
+     },
+     {
+      "model": "gpt-6-luna",
+      "probability": 0.0
+     },
+     {
+      "model": "gpt-5.6-sol",
+      "probability": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "run": "gptastra-pass",
+   "attempt": "gptastra-pass-1",
+   "scenario": "gptastra-pass",
+   "advertised": "gpt-6-astra",
+   "upstream": "gpt-6-astra",
+   "job_id": 25691,
+   "tracking_id": "MZZJ00025691",
+   "state": "failed",
+   "started_at": "2026-12-06T00:02:26.545710+08:00",
+   "finished_at": "2026-12-06T00:02:56.234544+08:00",
+   "failure_reason": "本次验真未完成：这个 Key 没有权限，调不动。服务商拒绝了这次认证或调用权限。请从服务商后台重新复制有效令牌，确认它属于所填地址，并已开放这个型号。本次未生成模型身份结论。",
+   "report": {
+    "report_id": null,
+    "conclusion": null,
+    "risk_level": null,
+    "confidence_level": null,
+    "result_code": null,
+    "public_status": null,
+    "sample_count": null,
+    "token_usage_observed": null
+   },
+   "identity_check": {
+    "verdict": null,
+    "reason": null,
+    "brand_consistency": null,
+    "model_consistency": null,
+    "valid_answer_count": null,
+    "sample_count": null,
+    "matched_model": null,
+    "attribution_top3": []
+   }
+  },
+  {
+   "run": "gptastra-pass",
+   "attempt": "gptastra-pass-2",
+   "scenario": "gptastra-pass",
+   "advertised": "gpt-6-astra",
+   "upstream": "gpt-6-astra",
+   "job_id": 25693,
+   "tracking_id": "MZZJ00025693",
+   "state": "succeeded",
+   "started_at": "2026-12-06T00:06:14.989149+08:00",
+   "finished_at": "2026-12-06T00:08:08.839766+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR202612051607364B77F7",
+    "conclusion": "身份不符",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "result_code": "high_risk",
+    "public_status": "published",
+    "sample_count": 6,
+    "token_usage_observed": 4344
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 100,
+    "model_consistency": 0,
+    "valid_answer_count": 3,
+    "sample_count": 3,
+    "matched_model": "gpt-5.6-luna",
+    "attribution_top3": [
+     {
+      "model": "gpt-5.6-luna",
+      "probability": 1.0
+     },
+     {
+      "model": "gpt-6-luna",
+      "probability": 0.0
+     },
+     {
+      "model": "gpt-5.5",
+      "probability": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "run": "gptastra-sol",
+   "attempt": "gptastra-sol-1",
+   "scenario": "gptastra-sol",
+   "advertised": "gpt-6-astra",
+   "upstream": "gpt-6.1-sol",
+   "job_id": 25694,
+   "tracking_id": "MZZJ00025694",
+   "state": "succeeded",
+   "started_at": "2026-12-06T00:09:29.860957+08:00",
+   "finished_at": "2026-12-06T00:11:17.605967+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR2026120516104358AC24",
+    "conclusion": "身份不符",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "result_code": "high_risk",
+    "public_status": "published",
+    "sample_count": 6,
+    "token_usage_observed": 5631
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 100,
+    "model_consistency": 0,
+    "valid_answer_count": 3,
+    "sample_count": 3,
+    "matched_model": "gpt-5.6-luna",
+    "attribution_top3": [
+     {
+      "model": "gpt-5.6-luna",
+      "probability": 1.0
+     },
+     {
+      "model": "gpt-6-luna",
+      "probability": 0.0
+     },
+     {
+      "model": "gpt-5",
+      "probability": 0.0
+     }
+    ]
+   }
+  }
+ ],
+ "relay_totals_this_round": {
+  "chat_requests": 15,
+  "prompt_tokens": 2613,
+  "completion_tokens": 12052,
+  "note": "includes two of our own probe requests; one upstream 403 on gptastra-pass"
+ },
+ "not_run": [
+  "opus-haiku (premise broke: the haiku name behind the relay is served by the same backend as everything else)"
+ ]
+}
