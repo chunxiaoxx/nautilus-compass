@@ -1,0 +1,54 @@
+{
+  "schema": "a2a-pilot-reference-digests/v1",
+  "what": "Digests of the fixture settlement ledger as published by the gateway maintainer. Daily pilot runs compare against this list to show that the entries did not change over the two weeks; every digest is still rebuilt independently from the ledger fields, and that recomputation is the check. A mismatch with this list means an entry changed or the maintainer's list is wrong, and is reported either way.",
+  "source": {
+    "kind": "maintainer_published",
+    "issue": "google-agentic-commerce/a2a-x402#198",
+    "comment_id": "7313709095",
+    "comment_url": "https://github.com/google-agentic-commerce/a2a-x402/issues/198#issuecomment-7313709095",
+    "author": "alanwang100",
+    "published_at": "2026-12-01T14:06:40Z",
+    "read_from_issue": "2026-12-05"
+  },
+  "endpoint": "https://mcp.xn--5kvtwv52d.com/mcp/gateway",
+  "chain_root": "GENESIS",
+  "chain_tail": "5e80baa76b8af608ba5a2cc5b6ac54d4894699b986b2f640224722e5755a1316",
+  "entries": [
+    {
+      "label": "seed",
+      "tx_id": "620cc0c4-a88b-4a23-ba07-b986ebdfaaee",
+      "from": "SYSTEM",
+      "to": "fixture-agent-a",
+      "amount": "200",
+      "prev_hash": "GENESIS",
+      "digest": "bf4c0d76ecd396894d8ae88b8b9e229d07991194141b51cbc26c53b22ce6ad13"
+    },
+    {
+      "label": "fixture-201",
+      "tx_id": "fixture-201",
+      "from": "fixture-agent-a",
+      "to": "fixture-agent-b",
+      "amount": "45",
+      "prev_hash": "bf4c0d76ecd396894d8ae88b8b9e229d07991194141b51cbc26c53b22ce6ad13",
+      "digest": "a81904ed39c7b10901c8dcfd27a8b7203129187714e4f4deba75dcd95c27aff8"
+    },
+    {
+      "label": "fixture-202",
+      "tx_id": "fixture-202",
+      "from": "fixture-agent-a",
+      "to": "fixture-agent-c",
+      "amount": "35",
+      "prev_hash": "a81904ed39c7b10901c8dcfd27a8b7203129187714e4f4deba75dcd95c27aff8",
+      "digest": "55a1eb1dbf6e4a629a6a788e591efb9e59eb973f70a790af460bbc92ea482af4"
+    },
+    {
+      "label": "fixture-203",
+      "tx_id": "fixture-203",
+      "from": "fixture-agent-b",
+      "to": "fixture-agent-c",
+      "amount": "15",
+      "prev_hash": "55a1eb1dbf6e4a629a6a788e591efb9e59eb973f70a790af460bbc92ea482af4",
+      "digest": "5e80baa76b8af608ba5a2cc5b6ac54d4894699b986b2f640224722e5755a1316"
+    }
+  ]
+}
