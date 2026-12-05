@@ -1,8 +1,8 @@
 """Build the shareable record of the 2026-12-05 blind verification test from the raw evidence files.
 
 Raw evidence (kept outside the repository) contains each job's status token; this script copies only the
-verdict fields and the relay's per-request counters. Writes results.json and relay_requests.jsonl.
-Usage: python -I lab_build_record.py <raw evidence dir> <output dir>
+verdict fields and the relay's per-request counters. Usage: python -I build_record.py <raw evidence dir> <output dir>
+Writes results.json and relay_requests.txt (one JSON object per line; the repository ignores *.jsonl).
 """
 import collections
 import datetime
@@ -99,7 +99,7 @@ def main():
     assert_no_secrets(record)
     assert_no_secrets(request_rows)
     (out / "results.json").write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
-    (out / "relay_requests.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in request_rows), encoding="utf-8", newline="\n")
+    (out / "relay_requests.txt").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in request_rows), encoding="utf-8", newline="\n")
     total_completion = sum(run["relay"]["completion_tokens"] for run in results)
     total_prompt = sum(run["relay"]["prompt_tokens"] for run in results)
     print(f"runs: {len(results)} | relay rows: {len(request_rows)} | chat requests: {sum(run['relay']['chat_requests'] for run in results)}")
