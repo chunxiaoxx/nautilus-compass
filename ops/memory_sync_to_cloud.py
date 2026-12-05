@@ -33,11 +33,21 @@ DEFAULT_ROOT = Path.home() / ".claude" / "projects"
 DEFAULT_EXCLUSIONS = Path.home() / ".claude" / ".cache" / "memory_sync_exclusions.txt"
 DEFAULT_DEST = "/home/ubuntu/.claude/projects"
 DEFAULT_SSH = "cloud"
+SYSTEM_TAR = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tar.exe"
 Popen = subprocess.Popen  # named here so a test can stand in for the two processes of the pipeline
 
 
 class SyncError(Exception):
     """The configuration cannot be used. The message never contains file contents."""
+
+
+def find_tar():
+    """One tar for everybody. The two tars on this machine write timestamps at different resolutions, and
+    switching between them made the cloud side rewrite about 1,500 identical files (2026-12-05)."""
+    for candidate in (os.environ.get("COMPASS_SYNC_TAR"), SYSTEM_TAR):
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+    return shutil.which("tar")
 
 
 def load_exclusions(path) -> set[str]:
@@ -74,7 +84,7 @@ class Transfer(NamedTuple):
 
 def push(root, dest: str, ssh_host: str, paths: list[str]) -> Transfer:
     """Send exactly the listed files and extract them on the cloud."""
-    tar = shutil.which("tar")
+    tar = find_tar()
     if not tar:
         raise SyncError("tar not found on this machine")
     handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", suffix=".txt", delete=False)

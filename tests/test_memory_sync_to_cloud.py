@@ -50,6 +50,19 @@ def test_missing_exclusion_list_stops_the_sync(tmp_path):
         ms.load_exclusions(tmp_path / "does-not-exist.txt")
 
 
+def test_tar_choice_is_pinned_then_system_then_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(ms, "SYSTEM_TAR", tmp_path / "no-such-tar.exe")
+    monkeypatch.delenv("COMPASS_SYNC_TAR", raising=False)
+    monkeypatch.setattr(ms.shutil, "which", lambda name: "/from/path/tar")
+    assert ms.find_tar() == "/from/path/tar"
+    (tmp_path / "system-tar.exe").write_bytes(b"")
+    monkeypatch.setattr(ms, "SYSTEM_TAR", tmp_path / "system-tar.exe")
+    assert ms.find_tar() == str(tmp_path / "system-tar.exe")      # the same tar for the task and for a manual run
+    (tmp_path / "pinned-tar.exe").write_bytes(b"")
+    monkeypatch.setenv("COMPASS_SYNC_TAR", str(tmp_path / "pinned-tar.exe"))
+    assert ms.find_tar() == str(tmp_path / "pinned-tar.exe")
+
+
 def test_empty_list_sends_nothing(tmp_path, capsys):
     root, _ = make_tree(tmp_path)
     everything = tmp_path / "all.txt"
