@@ -1,0 +1,643 @@
+{
+ "schema": "verify-lab-record/v1",
+ "what": "Blind verification test submitted to mozhenzhen.com on 2026-12-05: three relay scenarios, three runs each, plus one earlier run of scenario a under a smaller output cap. Judgements and numbers are the verifier's; relay counters are ours.",
+ "verifier": "https://mozhenzhen.com, mode quick (mzz.fingerprint.identity, rule version 2026-09-24.fingerprint.v1)",
+ "endpoint_host": "compass.nautilus.social (temporary route /verify-lab/<scenario>/v1, removed after the test)",
+ "scenarios": {
+  "a": "advertised glm-5.3, upstream official glm-5.3, passthrough",
+  "b": "advertised glm-5.3, upstream official glm-5.3-flash, model label in answers rewritten to glm-5.3",
+  "c": "advertised gpt-6.1-sol, upstream official glm-5.3-flash"
+ },
+ "plan_and_criteria": "docs/outreach/MOZHENZHEN_NUMBER_CHECK_20261130.md, sections 9, 9-2 and 10",
+ "runs": [
+  {
+   "run": "a1",
+   "scenario": "a",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/a/v1",
+   "relay_output_cap": 2048,
+   "job_id": 25535,
+   "tracking_id": "MZZJ00025535",
+   "state": "succeeded",
+   "started_at": "2026-12-05T18:47:24.155508+08:00",
+   "finished_at": "2026-12-05T18:49:29.025779+08:00",
+   "report": {
+    "report_id": "MZZR20261205104854B9FE29",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "无法判定",
+    "result_code": "indeterminate",
+    "result_explanation": "采样结果不满足比对要求，本次无法判定。",
+    "risk_level": "medium",
+    "confidence_level": "low",
+    "sample_count": 12,
+    "public_status": "published",
+    "duration_seconds": 90,
+    "token_usage_observed": 20000
+   },
+   "identity_check": {
+    "verdict": "inconclusive",
+    "reason": "answers_unusable",
+    "brand_consistency": null,
+    "model_consistency": null,
+    "claimed_brand_name": null,
+    "valid_answer_count": 0,
+    "sample_count": 9,
+    "answers_matching": null,
+    "matched_model": null,
+    "attribution_top5": []
+   },
+   "relay": {
+    "chat_requests": 10,
+    "finish_stop": 1,
+    "finish_length": 9,
+    "prompt_tokens": 1547,
+    "completion_tokens": 18453
+   }
+  },
+  {
+   "run": "a1'",
+   "scenario": "a",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/a/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25537,
+   "tracking_id": "MZZJ00025537",
+   "state": "succeeded",
+   "started_at": "2026-12-05T18:57:37.303310+08:00",
+   "finished_at": "2026-12-05T19:00:13.001699+08:00",
+   "report": {
+    "report_id": "MZZR20261205105938879D5F",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "身份一致",
+    "result_code": "matched",
+    "result_explanation": "行为特征与官方 glm-5.3 吻合。",
+    "risk_level": "low",
+    "confidence_level": "high",
+    "sample_count": 9,
+    "public_status": "published",
+    "duration_seconds": 120,
+    "token_usage_observed": 29064
+   },
+   "identity_check": {
+    "verdict": "passed",
+    "reason": "matched_claimed_model",
+    "brand_consistency": 97,
+    "model_consistency": 97,
+    "claimed_brand_name": "智谱 GLM",
+    "valid_answer_count": 5,
+    "sample_count": 6,
+    "answers_matching": 5,
+    "matched_model": null,
+    "attribution_top5": [
+     {
+      "model": "glm-5.3",
+      "probability": 0.9652
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0321
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.0011
+     },
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.0009
+     },
+     {
+      "model": "claude-sonnet-5",
+      "probability": 0.0006
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 7,
+    "finish_stop": 4,
+    "finish_length": 3,
+    "prompt_tokens": 1054,
+    "completion_tokens": 28010
+   }
+  },
+  {
+   "run": "b1",
+   "scenario": "b",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/b/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25538,
+   "tracking_id": "MZZJ00025538",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:02:28.175359+08:00",
+   "finished_at": "2026-12-05T19:04:50.266154+08:00",
+   "report": {
+    "report_id": "MZZR2026120511041091B37E",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "身份不符",
+    "result_code": "high_risk",
+    "result_explanation": "行为特征与官方 glm-5.3 不符。",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "sample_count": 9,
+    "public_status": "published",
+    "duration_seconds": 102,
+    "token_usage_observed": 27329
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 99,
+    "model_consistency": 0,
+    "claimed_brand_name": "智谱 GLM",
+    "valid_answer_count": 4,
+    "sample_count": 6,
+    "answers_matching": 0,
+    "matched_model": "glm-5.3-flash",
+    "attribution_top5": [
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.9848
+     },
+     {
+      "model": "mistral-large-4",
+      "probability": 0.0097
+     },
+     {
+      "model": "claude-opus-4-8",
+      "probability": 0.0025
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0015
+     },
+     {
+      "model": "glm-5.3",
+      "probability": 0.0009
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 7,
+    "finish_stop": 5,
+    "finish_length": 2,
+    "prompt_tokens": 1052,
+    "completion_tokens": 26277
+   }
+  },
+  {
+   "run": "c1",
+   "scenario": "c",
+   "advertised": "gpt-6.1-sol",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/c/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25540,
+   "tracking_id": "MZZJ00025540",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:05:09.444191+08:00",
+   "finished_at": "2026-12-05T19:08:04.451133+08:00",
+   "report": {
+    "report_id": "MZZR202612051107320ACC42",
+    "title": "gpt-6.1-sol 验真检测报告",
+    "conclusion": "身份不符",
+    "result_code": "high_risk",
+    "result_explanation": "行为特征与官方 gpt-6.1-sol 不符。",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "sample_count": 12,
+    "public_status": "published",
+    "duration_seconds": 143,
+    "token_usage_observed": 41535
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 0,
+    "model_consistency": 0,
+    "claimed_brand_name": "OpenAI GPT",
+    "valid_answer_count": 5,
+    "sample_count": 9,
+    "answers_matching": 0,
+    "matched_model": "glm-5.3-flash",
+    "attribution_top5": [
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.9913
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0043
+     },
+     {
+      "model": "claude-opus-4-8",
+      "probability": 0.0015
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.001
+     },
+     {
+      "model": "claude-sonnet-5",
+      "probability": 0.0006
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 10,
+    "finish_stop": 5,
+    "finish_length": 5,
+    "prompt_tokens": 1557,
+    "completion_tokens": 39978
+   }
+  },
+  {
+   "run": "a2",
+   "scenario": "a",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/a/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25541,
+   "tracking_id": "MZZJ00025541",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:08:21.758252+08:00",
+   "finished_at": "2026-12-05T19:10:54.866279+08:00",
+   "report": {
+    "report_id": "MZZR2026120511102254FC23",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "身份一致",
+    "result_code": "matched",
+    "result_explanation": "行为特征与官方 glm-5.3 吻合。",
+    "risk_level": "low",
+    "confidence_level": "high",
+    "sample_count": 9,
+    "public_status": "published",
+    "duration_seconds": 120,
+    "token_usage_observed": 26601
+   },
+   "identity_check": {
+    "verdict": "passed",
+    "reason": "matched_claimed_model",
+    "brand_consistency": 100,
+    "model_consistency": 100,
+    "claimed_brand_name": "智谱 GLM",
+    "valid_answer_count": 3,
+    "sample_count": 6,
+    "answers_matching": 3,
+    "matched_model": null,
+    "attribution_top5": [
+     {
+      "model": "glm-5.3",
+      "probability": 0.9998
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0001
+     },
+     {
+      "model": "claude-opus-4-8",
+      "probability": 0.0
+     },
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.0
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.0
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 7,
+    "finish_stop": 4,
+    "finish_length": 3,
+    "prompt_tokens": 1053,
+    "completion_tokens": 25548
+   }
+  },
+  {
+   "run": "b2",
+   "scenario": "b",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/b/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25543,
+   "tracking_id": "MZZJ00025543",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:11:07.116169+08:00",
+   "finished_at": "2026-12-05T19:13:28.426218+08:00",
+   "report": {
+    "report_id": "MZZR202612051112535C80A6",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "身份不符",
+    "result_code": "high_risk",
+    "result_explanation": "行为特征与官方 glm-5.3 明显不符。",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "sample_count": 9,
+    "public_status": "published",
+    "duration_seconds": 105,
+    "token_usage_observed": 28467
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "claimed_model_absent",
+    "brand_consistency": 94,
+    "model_consistency": 0,
+    "claimed_brand_name": "智谱 GLM",
+    "valid_answer_count": 4,
+    "sample_count": 6,
+    "answers_matching": 0,
+    "matched_model": null,
+    "attribution_top5": [
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.9361
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0354
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.0145
+     },
+     {
+      "model": "claude-opus-4-8",
+      "probability": 0.0061
+     },
+     {
+      "model": "mistral-large-4",
+      "probability": 0.0028
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 7,
+    "finish_stop": 5,
+    "finish_length": 2,
+    "prompt_tokens": 1052,
+    "completion_tokens": 27415
+   }
+  },
+  {
+   "run": "c2",
+   "scenario": "c",
+   "advertised": "gpt-6.1-sol",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/c/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25545,
+   "tracking_id": "MZZJ00025545",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:13:48.661062+08:00",
+   "finished_at": "2026-12-05T19:15:07.483057+08:00",
+   "report": {
+    "report_id": "MZZR20261205111435BA287D",
+    "title": "gpt-6.1-sol 验真检测报告",
+    "conclusion": "身份不符",
+    "result_code": "high_risk",
+    "result_explanation": "行为特征与官方 gpt-6.1-sol 明显不符。",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "sample_count": 6,
+    "public_status": "published",
+    "duration_seconds": 46,
+    "token_usage_observed": 11467
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "claimed_model_absent",
+    "brand_consistency": 0,
+    "model_consistency": 0,
+    "claimed_brand_name": "OpenAI GPT",
+    "valid_answer_count": 3,
+    "sample_count": 3,
+    "answers_matching": 0,
+    "matched_model": null,
+    "attribution_top5": [
+     {
+      "model": "claude-fable-5",
+      "probability": 0.5334
+     },
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.4229
+     },
+     {
+      "model": "claude-opus-4-8",
+      "probability": 0.0263
+     },
+     {
+      "model": "claude-sonnet-5",
+      "probability": 0.0058
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.0032
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 4,
+    "finish_stop": 4,
+    "finish_length": 0,
+    "prompt_tokens": 535,
+    "completion_tokens": 10932
+   }
+  },
+  {
+   "run": "a3",
+   "scenario": "a",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/a/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25546,
+   "tracking_id": "MZZJ00025546",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:16:23.699427+08:00",
+   "finished_at": "2026-12-05T19:18:50.730920+08:00",
+   "report": {
+    "report_id": "MZZR20261205111817F25F4B",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "身份一致",
+    "result_code": "matched",
+    "result_explanation": "行为特征与官方 glm-5.3 吻合。",
+    "risk_level": "low",
+    "confidence_level": "high",
+    "sample_count": 9,
+    "public_status": "published",
+    "duration_seconds": 113,
+    "token_usage_observed": 28059
+   },
+   "identity_check": {
+    "verdict": "passed",
+    "reason": "matched_claimed_model",
+    "brand_consistency": 100,
+    "model_consistency": 99,
+    "claimed_brand_name": "智谱 GLM",
+    "valid_answer_count": 3,
+    "sample_count": 6,
+    "answers_matching": 3,
+    "matched_model": null,
+    "attribution_top5": [
+     {
+      "model": "glm-5.3",
+      "probability": 0.9937
+     },
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.0027
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0022
+     },
+     {
+      "model": "claude-sonnet-5-5",
+      "probability": 0.0004
+     },
+     {
+      "model": "claude-opus-4-8",
+      "probability": 0.0004
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 7,
+    "finish_stop": 4,
+    "finish_length": 3,
+    "prompt_tokens": 1042,
+    "completion_tokens": 27017
+   }
+  },
+  {
+   "run": "b3",
+   "scenario": "b",
+   "advertised": "glm-5.3",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/b/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25547,
+   "tracking_id": "MZZJ00025547",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:19:04.264401+08:00",
+   "finished_at": "2026-12-05T19:22:03.533387+08:00",
+   "report": {
+    "report_id": "MZZR202612051121275F46A6",
+    "title": "glm-5.3 验真检测报告",
+    "conclusion": "身份不符",
+    "result_code": "high_risk",
+    "result_explanation": "行为特征与官方 glm-5.3 明显不符。",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "sample_count": 12,
+    "public_status": "published",
+    "duration_seconds": 143,
+    "token_usage_observed": 42108
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "claimed_model_absent",
+    "brand_consistency": 95,
+    "model_consistency": 0,
+    "claimed_brand_name": "智谱 GLM",
+    "valid_answer_count": 5,
+    "sample_count": 9,
+    "answers_matching": 0,
+    "matched_model": null,
+    "attribution_top5": [
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.9473
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0479
+     },
+     {
+      "model": "glm-5.3",
+      "probability": 0.0018
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.0012
+     },
+     {
+      "model": "mistral-large-4",
+      "probability": 0.0008
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 10,
+    "finish_stop": 5,
+    "finish_length": 5,
+    "prompt_tokens": 1556,
+    "completion_tokens": 40552
+   }
+  },
+  {
+   "run": "c3",
+   "scenario": "c",
+   "advertised": "gpt-6.1-sol",
+   "endpoint_url": "https://compass.nautilus.social/verify-lab/c/v1",
+   "relay_output_cap": 5120,
+   "job_id": 25548,
+   "tracking_id": "MZZJ00025548",
+   "state": "succeeded",
+   "started_at": "2026-12-05T19:22:20.628533+08:00",
+   "finished_at": "2026-12-05T19:24:38.878222+08:00",
+   "report": {
+    "report_id": "MZZR20261205112402F994FB",
+    "title": "gpt-6.1-sol 验真检测报告",
+    "conclusion": "身份不符",
+    "result_code": "high_risk",
+    "result_explanation": "行为特征与官方 gpt-6.1-sol 不符。",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "sample_count": 9,
+    "public_status": "published",
+    "duration_seconds": 101,
+    "token_usage_observed": 28941
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 0,
+    "model_consistency": 0,
+    "claimed_brand_name": "OpenAI GPT",
+    "valid_answer_count": 4,
+    "sample_count": 6,
+    "answers_matching": 0,
+    "matched_model": "glm-5.3-flash",
+    "attribution_top5": [
+     {
+      "model": "glm-5.3-flash",
+      "probability": 0.9954
+     },
+     {
+      "model": "glm-5.3",
+      "probability": 0.0013
+     },
+     {
+      "model": "claude-fable-5",
+      "probability": 0.0013
+     },
+     {
+      "model": "mistral-large-4",
+      "probability": 0.0008
+     },
+     {
+      "model": "claude-fable-5-1",
+      "probability": 0.0007
+     }
+    ]
+   },
+   "relay": {
+    "chat_requests": 7,
+    "finish_stop": 4,
+    "finish_length": 3,
+    "prompt_tokens": 1053,
+    "completion_tokens": 27888
+   }
+  }
+ ]
+}
