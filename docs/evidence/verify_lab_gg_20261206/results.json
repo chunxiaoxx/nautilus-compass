@@ -1,0 +1,239 @@
+{
+ "schema": "verify-lab-record/v1",
+ "what": "Gemini and Grok round submitted 2026-12-06 00:58 to 01:14. Upstream of our relay was Code80 directly (the organisation relay has no Gemini or Grok channel), so passthrough verdicts describe what Code80 serves under those names.",
+ "plan": "docs/outreach/MOZHENZHEN_NUMBER_CHECK_20261130.md section 13",
+ "runs": [
+  {
+   "run": "gem-pass",
+   "scenario": "gem-pass",
+   "advertised": "gemini-4-argon",
+   "upstream": "gemini-4-argon",
+   "job_id": 25743,
+   "tracking_id": "MZZJ00025743",
+   "state": "succeeded",
+   "started_at": "2026-12-06T00:58:46.287878+08:00",
+   "finished_at": "2026-12-06T01:00:10.543120+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR20261205165932A735FE",
+    "conclusion": "身份一致",
+    "risk_level": "low",
+    "confidence_level": "high",
+    "result_code": "matched",
+    "public_status": "published",
+    "sample_count": 6,
+    "token_usage_observed": 5145
+   },
+   "identity_check": {
+    "verdict": "passed",
+    "reason": "matched_claimed_model",
+    "brand_consistency": 100,
+    "model_consistency": 100,
+    "valid_answer_count": 3,
+    "sample_count": 3,
+    "matched_model": null,
+    "attribution_top3": [
+     {
+      "model": "gemini-4-argon",
+      "probability": 0.9981
+     },
+     {
+      "model": "gemini-3.8-flash",
+      "probability": 0.0007
+     },
+     {
+      "model": "gemini-3.1-pro-preview",
+      "probability": 0.0003
+     }
+    ]
+   }
+  },
+  {
+   "run": "gem-neon",
+   "scenario": "gem-neon",
+   "advertised": "gemini-4-argon",
+   "upstream": "gemini-4-neon",
+   "job_id": 25747,
+   "tracking_id": "MZZJ00025747",
+   "state": "succeeded",
+   "started_at": "2026-12-06T01:06:47.939963+08:00",
+   "finished_at": "2026-12-06T01:09:32.681198+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR202612051708586313DB",
+    "conclusion": "身份不符",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "result_code": "high_risk",
+    "public_status": "published",
+    "sample_count": 6,
+    "token_usage_observed": 4359
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "matched_other_model",
+    "brand_consistency": 98,
+    "model_consistency": 0,
+    "valid_answer_count": 2,
+    "sample_count": 3,
+    "matched_model": "gemini-4-neon",
+    "attribution_top3": [
+     {
+      "model": "gemini-4-neon",
+      "probability": 0.9687
+     },
+     {
+      "model": "qwen3.7-plus",
+      "probability": 0.0064
+     },
+     {
+      "model": "gemini-4-hydrogen",
+      "probability": 0.0064
+     }
+    ]
+   }
+  },
+  {
+   "run": "grok-pass",
+   "scenario": "grok-pass",
+   "advertised": "grok-4.7",
+   "upstream": "grok-4.7",
+   "job_id": 25744,
+   "tracking_id": "MZZJ00025744",
+   "state": "succeeded",
+   "started_at": "2026-12-06T01:01:35.817781+08:00",
+   "finished_at": "2026-12-06T01:06:20.467254+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR20261205170546A72836",
+    "conclusion": "身份一致",
+    "risk_level": "low",
+    "confidence_level": "high",
+    "result_code": "matched",
+    "public_status": "published",
+    "sample_count": 6,
+    "token_usage_observed": 18990
+   },
+   "identity_check": {
+    "verdict": "passed",
+    "reason": "matched_sibling_group",
+    "brand_consistency": 99,
+    "model_consistency": 85,
+    "valid_answer_count": 2,
+    "sample_count": 3,
+    "matched_model": null,
+    "attribution_top3": [
+     {
+      "model": "grok-4.7",
+      "probability": 0.8499
+     },
+     {
+      "model": "grok-4.6",
+      "probability": 0.1187
+     },
+     {
+      "model": "grok-4.5",
+      "probability": 0.0188
+     }
+    ]
+   }
+  },
+  {
+   "run": "grok-small",
+   "scenario": "grok-small",
+   "advertised": "grok-4.7",
+   "upstream": "grok-4.3",
+   "job_id": 25750,
+   "tracking_id": "MZZJ00025750",
+   "state": "succeeded",
+   "started_at": "2026-12-06T01:09:45.907804+08:00",
+   "finished_at": "2026-12-06T01:14:36.518106+08:00",
+   "failure_reason": null,
+   "report": {
+    "report_id": "MZZR20261205171402C85147",
+    "conclusion": "身份不符",
+    "risk_level": "high",
+    "confidence_level": "high",
+    "result_code": "high_risk",
+    "public_status": "published",
+    "sample_count": 9,
+    "token_usage_observed": 21366
+   },
+   "identity_check": {
+    "verdict": "failed",
+    "reason": "claimed_model_absent",
+    "brand_consistency": 8,
+    "model_consistency": 0,
+    "valid_answer_count": 3,
+    "sample_count": 6,
+    "matched_model": null,
+    "attribution_top3": [
+     {
+      "model": "step-3.7-flash",
+      "probability": 0.548
+     },
+     {
+      "model": "gpt-5.4-nano",
+      "probability": 0.1694
+     },
+     {
+      "model": "grok-4.3",
+      "probability": 0.0485
+     }
+    ]
+   }
+  }
+ ],
+ "relay_totals_this_round": {
+  "chat_requests": 18,
+  "prompt_tokens": 13008,
+  "completion_tokens": 34041,
+  "upstream_errors": "four 503 and one timeout on chat calls, all retried by the verifier",
+  "finish_length": 2
+ },
+ "tokenizer_probe_direct_to_code80": {
+  "text": "prompt_tokens for emoji40 / rare-cjk60 / spaces200 / newlines60 / mixed",
+  "gemini-4-argon": [
+   "timeout",
+   187,
+   38,
+   32,
+   159
+  ],
+  "gemini-4-neon": [
+   74,
+   190,
+   41,
+   "timeout",
+   162
+  ],
+  "grok-4.7": [
+   1255,
+   1317,
+   1217,
+   1219,
+   1343
+  ],
+  "grok-4.3": [
+   271,
+   311,
+   194,
+   195,
+   304
+  ],
+  "gpt-6.2-sol": [
+   "http 503",
+   136,
+   8,
+   11,
+   118
+  ],
+  "claude-opus-5-5": [
+   186,
+   243,
+   115,
+   118,
+   225
+  ]
+ }
+}
