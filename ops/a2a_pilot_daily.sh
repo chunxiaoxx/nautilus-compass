@@ -17,7 +17,9 @@ OUT_DIR=${A2A_OUT_DIR:-/home/ubuntu/compass-evidence/a2a_pilot}
 KEY_FILE=${A2A_RECEIPT_KEY:-"$HOME/.config/compass/a2a_pilot_ed25519_private.pem"}
 mkdir -p "$OUT_DIR"
 BUNDLE="$OUT_DIR/a2a_readonly_${TODAY}.json"
-"$PYTHON" "$OPS_DIR/a2a_readonly_check.py" --out "$BUNDLE"
+# 12/6 起:把维护者 12/1 公布的参考摘要交给核验程序比对——只说明条目没变,摘要重算仍独立。文件不在时核验程序记一条"无法比对",其余照跑。
+REFERENCE=${A2A_REFERENCE:-$OPS_DIR/a2a_pilot_reference_digests.json}
+"$PYTHON" "$OPS_DIR/a2a_readonly_check.py" --out "$BUNDLE" --reference "$REFERENCE"
 CHECK_RC=$?
 if [[ "$TODAY" < "2026-12-14" ]]; then
   exit "$CHECK_RC"

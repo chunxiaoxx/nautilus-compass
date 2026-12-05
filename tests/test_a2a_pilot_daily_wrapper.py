@@ -7,6 +7,7 @@ a failed check keeps its own exit code and is still signed.
 """
 
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -25,6 +26,8 @@ STUB_CHECK = """import json, os, sys
 from pathlib import Path
 args = sys.argv[1:]
 out = Path(args[args.index("--out") + 1])
+if os.environ.get("STUB_ARGV"):
+    Path(os.environ["STUB_ARGV"]).write_text(json.dumps(args), encoding="utf-8")
 code = int(os.environ.get("STUB_RC", "0"))
 if code != 2:
     out.write_text(json.dumps({"schema": "a2a_readonly_evidence/1", "run_id": "stub", "program_version": "1.0.0",
@@ -50,7 +53,8 @@ def sandbox(tmp_path):
 
     def run(today, stub_rc=0, key=None):
         env = dict(os.environ, A2A_TODAY=today, A2A_OPS_DIR=str(ops), A2A_OUT_DIR=str(out),
-                   A2A_RECEIPT_KEY=str(key or keys["private"]), A2A_PYTHON=sys.executable, STUB_RC=str(stub_rc))
+                   A2A_RECEIPT_KEY=str(key or keys["private"]), A2A_PYTHON=sys.executable, STUB_RC=str(stub_rc),
+                   STUB_ARGV=str(tmp_path / "stub.argv"))
         return subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=180)
 
@@ -65,11 +69,19 @@ def test_outside_the_window_nothing_runs(sandbox):
     assert not out.exists()
 
 
+def test_the_check_is_given_the_maintainer_reference_list(sandbox):
+    out, _, run = sandbox
+    assert run("2026-12-10").returncode == 0
+    args = json.loads((out.parent / "stub.argv").read_text(encoding="utf-8"))
+    assert "--reference" in args
+    assert Path(args[args.index("--reference") + 1]).name == "a2a_pilot_reference_digests.json"
+
+
 def test_week_one_writes_the_bundle_and_no_receipt(sandbox):
     out, _, run = sandbox
     done = run("2026-12-10")
     assert done.returncode == 0
-    assert sorted(p.name for p in out.iterdir()) == ["a2a_readonly_2026-12-10.json"]
+    assert sorted(p.name for p in out.iterdir() if p.suffix == ".json") == ["a2a_readonly_2026-12-10.json"]
 
 
 def test_from_december_14_the_bundle_is_signed_and_the_receipt_verifies(sandbox):

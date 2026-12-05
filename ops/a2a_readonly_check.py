@@ -296,6 +296,55 @@ def check_chain(index, loose, rows):
         rows.append(digest_row(item["entry"], digest, sorted(item["views"]), item["first"]))
 
 
+def load_reference(path):
+    """The digests the gateway maintainer published for the fixture ledger
+    (google-agentic-commerce/a2a-x402#198, comment 7313709095, 2026-12-01)."""
+    reference_path = Path(path)
+    if not reference_path.is_file(): raise RunnerError(f"reference file not found: {reference_path}")
+    try: reference = json.loads(reference_path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RunnerError(f"reference file is not valid JSON: {exc}") from exc
+    entries = reference.get("entries") if isinstance(reference, dict) else None
+    if not isinstance(entries, list) or not entries or not all(
+            isinstance(item, dict) and isinstance(item.get("tx_id"), str) and isinstance(item.get("digest"), str)
+            for item in entries):
+        raise RunnerError('reference file must be {"entries": [{"tx_id": ..., "digest": ...}, ...], "chain_tail": ...}')
+    return reference
+
+
+def check_reference(index, reference, rows):
+    """Compare the observed entries with the maintainer's published list. These rows only say whether an
+    entry changed; the digest recomputation above never reads the list, so it stays independent."""
+    observed = {}
+    for digest, item in index.items():
+        tx_id = item["entry"].get("tx_id")
+        if isinstance(tx_id, str): observed.setdefault(tx_id, set()).add(digest)
+    published = sorted(reference["entries"], key=lambda item: item["tx_id"])
+    for item in published:
+        tx_id, expected = item["tx_id"], item["digest"]
+        seen = observed.get(tx_id)
+        if not seen:
+            rows.append(row("reference_digest", tx_id, FAIL, detail={"published": expected},
+                            reason="entry in the maintainer's published list was not observed in the queried views"))
+        elif seen == {expected}:
+            rows.append(row("reference_digest", tx_id, PASS, detail={"published": expected}))
+        else:
+            rows.append(row("reference_digest", tx_id, FAIL, detail={"published": expected, "observed": sorted(seen)},
+                            reason="observed digest differs from the one the maintainer published"))
+    extra = sorted(set(observed) - {item["tx_id"] for item in published})
+    if extra:
+        rows.append(row("reference_entries", "#beyond", FAIL, detail={"tx_ids": extra},
+                        reason="entries observed beyond the maintainer's published list (the ledger grew or changed)"))
+    tail = reference.get("chain_tail")
+    if not isinstance(tail, str):
+        rows.append(row("reference_tail", "#tail", UNVER, reason="reference lists no chain tail"))
+    elif tail in index:
+        rows.append(row("reference_tail", f"#{tail[:12]}", PASS))
+    else:
+        rows.append(row("reference_tail", f"#{tail[:12]}", FAIL,
+                        reason="chain tail published by the maintainer was not observed"))
+
+
 def digest_row(entry, digest, views, first_view):
     target = f"{entry.get('tx_id') or '?'}#{digest[:12]}"
     problems = []
@@ -359,6 +408,11 @@ def run(args):
         index, conflicts, loose = merge_entries(ledgers)
         rows.extend(conflicts)
         check_chain(index, loose, rows)
+        if args.reference:
+            try:
+                check_reference(index, load_reference(args.reference), rows)
+            except RunnerError as exc:   # the comparison is missing, not wrong: keep the chain checks and say so
+                rows.append(row("reference_digest", "#reference", UNVER, reason=str(exc)))
     except RunnerError as exc: errors.append(str(exc))
     elapsed_ms = round((time.monotonic() - started_mono) * 1000, 2)
     evidence = build_evidence(mode, fixture_sha, endpoint_label, rows, calls, errors,
@@ -372,6 +426,8 @@ def parse_args(argv=None):
     parser.add_argument("--out", required=True, help="evidence package JSON path")
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="gateway MCP endpoint")
     parser.add_argument("--offline-fixture", default=None, help="local response file replacing the network (tests/drills)")
+    parser.add_argument("--reference", default=None,
+                        help="digests published by the gateway maintainer; adds rows comparing the observed entries with them")
     return parser.parse_args(argv)
 
 

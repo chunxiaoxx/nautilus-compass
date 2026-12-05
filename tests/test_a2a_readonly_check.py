@@ -133,6 +133,79 @@ def test_canonical_preimage_reproduces_published_t1():
     assert hashlib.sha256(preimage.encode("utf-8")).hexdigest() == D_T1
 
 
+# ---- the maintainer's published reference list (added 2026-12-06) ----
+# The list only says whether an entry changed; digest recomputation above never uses it.
+
+def write_reference(tmp_path, entries, chain_tail=None):
+    path = tmp_path / "reference.json"
+    path.write_text(json.dumps({"chain_root": "GENESIS", "chain_tail": chain_tail, "entries": entries}), encoding="utf-8")
+    return path
+
+
+def run_with_reference(tmp_path, reference, accounts=None):
+    fixture = tmp_path / "fixture.json"
+    fixture.write_text(json.dumps({"accounts": accounts or base_accounts()}), encoding="utf-8")
+    out = tmp_path / "evidence.json"
+    code = arc.main(["--out", str(out), "--offline-fixture", str(fixture), "--reference", str(reference)])
+    return code, json.loads(out.read_text(encoding="utf-8"))
+
+
+def test_reference_rows_pass_when_the_ledger_did_not_change(tmp_path):
+    reference = write_reference(tmp_path, [
+        {"tx_id": "seed2-uuid", "digest": D1T, "prev_hash": "GENESIS"},
+        {"tx_id": "fixture-101", "digest": D2T, "prev_hash": D1T},
+        {"tx_id": "fixture-102", "digest": D3T, "prev_hash": D2T}], chain_tail=D3T)
+    code, evidence = run_with_reference(tmp_path, reference)
+    rows = {r["target"]: r for r in rows_of(evidence, "reference_digest")}
+    assert code == 0
+    assert {name: row["status"] for name, row in rows.items()} == {
+        "seed2-uuid": "pass", "fixture-101": "pass", "fixture-102": "pass"}
+    assert rows["fixture-101"]["detail"] == {"published": D2T}
+    assert rows_of(evidence, "reference_tail")[0]["status"] == "pass"
+    assert not rows_of(evidence, "reference_entries")
+
+
+def test_reference_rows_fail_when_a_digest_changed(tmp_path):
+    reference = write_reference(tmp_path, [
+        {"tx_id": "seed2-uuid", "digest": D1T, "prev_hash": "GENESIS"},
+        {"tx_id": "fixture-101", "digest": "0" * 64, "prev_hash": D1T},
+        {"tx_id": "fixture-102", "digest": D3T, "prev_hash": D2T}])
+    code, evidence = run_with_reference(tmp_path, reference)
+    rows = {r["target"]: r for r in rows_of(evidence, "reference_digest")}
+    assert code == 1 and rows["seed2-uuid"]["status"] == "pass"
+    assert rows["fixture-101"]["status"] == "fail" and rows["fixture-101"]["detail"]["observed"] == [D2T]
+    assert "published" in rows["fixture-101"]["reason"]
+
+
+def test_reference_rows_fail_for_missing_and_extra_entries(tmp_path):
+    reference = write_reference(tmp_path, [
+        {"tx_id": "seed2-uuid", "digest": D1T, "prev_hash": "GENESIS"},
+        {"tx_id": "fixture-999", "digest": "1" * 64, "prev_hash": D1T}], chain_tail="2" * 64)
+    code, evidence = run_with_reference(tmp_path, reference)
+    rows = {r["target"]: r for r in rows_of(evidence, "reference_digest")}
+    assert code == 1
+    assert rows["fixture-999"]["status"] == "fail" and "not observed" in rows["fixture-999"]["reason"]
+    extra = rows_of(evidence, "reference_entries")
+    assert extra[0]["status"] == "fail" and extra[0]["detail"]["tx_ids"] == ["fixture-101", "fixture-102"]
+    assert rows_of(evidence, "reference_tail")[0]["status"] == "fail"
+
+
+def test_reference_trouble_is_reported_and_the_chain_checks_still_run(tmp_path):
+    code, evidence = run_with_reference(tmp_path, tmp_path / "missing.json")
+    row = rows_of(evidence, "reference_digest")[0]
+    assert code == 0 and row["status"] == "unverifiable" and "reference file not found" in row["reason"]
+    assert any(r["check"] == "digest_recompute" and r["status"] == "pass" for r in evidence["checks"])
+    bad = tmp_path / "bad.json"
+    bad.write_text("[]", encoding="utf-8")
+    code, evidence = run_with_reference(tmp_path, bad)
+    assert rows_of(evidence, "reference_digest")[0]["status"] == "unverifiable"
+
+
+def test_without_a_reference_no_reference_rows(tmp_path):
+    code, evidence = run_cli(tmp_path, base_accounts())
+    assert code == 0 and not [r for r in evidence["checks"] if r["check"].startswith("reference_")]
+
+
 def test_digest_row_recomputes_real_seed2_anchor():
     entry = make_entry("seed2-uuid", "in", "SYSTEM", 100, "fixture-seed", PREV_SEED2,
                        D_SEED2, TS_SEED2)
