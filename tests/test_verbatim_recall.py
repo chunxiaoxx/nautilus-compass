@@ -131,3 +131,22 @@ def test_output_carries_the_way_back_to_the_source(tmp_path):
 def test_tokenizer_keeps_identifiers_and_handles_chinese():
     tokens = vr.tokenize("Code80 a2a-x402#198 R26 渠道 更换")
     assert {"code80", "a2a", "x402", "198", "r26", "渠", "道", "渠道", "更", "换", "更换"} <= set(tokens)
+
+
+def test_cli_can_search_the_mail_cache_too(tmp_path, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("verbatim_mail_for_cli", REPO / "ops" / "verbatim_mail.py")
+    mail = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mail)
+    (tmp_path / "mail").mkdir()
+    (tmp_path / "mail" / "t9.json").write_text(json.dumps({"thread_id": "t9", "messages": [
+        {"id": "m1", "internalDate": "1796022240000", "payload": {"headers": [{"name": "From", "value": "Partner <p@example.org>"},
+                                                                              {"name": "Subject", "value": "横评"}],
+                                                                "parts": [{"mimeType": "text/plain", "body": {"data": "5L-u5pS556i_"}}]}},
+    ]}, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "mail" / "threads.json").write_text(json.dumps({"me": "me@example.com", "threads": ["t9"]}), encoding="utf-8")
+    monkeypatch.setattr(mail, "CACHE_DIR", tmp_path / "mail")
+    monkeypatch.setattr(vr, "_MAIL", mail)
+    assert vr.main(["横评 修改稿", "--project", "proj", "--source", "mail"]) == 0
+    out = capsys.readouterr().out
+    assert "mail: 1 messages from 1 threads" in out and "gmail:t9:1" in out and "inbound" in out
+    assert vr.main(["不存在的词 zzz", "--project", "proj", "--source", "mail"]) == 1

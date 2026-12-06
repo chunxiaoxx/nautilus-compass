@@ -1441,43 +1441,73 @@ def tool_proof_of_impact(args: dict) -> dict:
 
 
 _VERBATIM_MODULE = None
+_MAIL_MODULE = None
+
+
+def _load_ops(name: str, filename: str):
+    """A stdlib-only module from ops/ (not a package): looked up next to the repository root, else next to this file."""
+    import importlib.util as _ilu
+    for base in (_REPO_ROOT, Path(__file__).resolve().parent):
+        if (base / "ops" / filename).is_file():
+            break
+    spec = _ilu.spec_from_file_location(name, base / "ops" / filename)
+    module = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _verbatim():
     """ops/verbatim_recall.py — recall over the original text of past sessions (loaded once)."""
     global _VERBATIM_MODULE
     if _VERBATIM_MODULE is None:
-        import importlib.util as _ilu
-        for base in (_REPO_ROOT, Path(__file__).resolve().parent):
-            if (base / "ops" / "verbatim_recall.py").is_file():
-                break
-        spec = _ilu.spec_from_file_location("compass_verbatim_recall", base / "ops" / "verbatim_recall.py")
-        module = _ilu.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        _VERBATIM_MODULE = module
+        _VERBATIM_MODULE = _load_ops("compass_verbatim_recall", "verbatim_recall.py")
     return _VERBATIM_MODULE
 
 
+def _mail():
+    """ops/verbatim_mail.py — the original text of email threads, read from the local cache (loaded once)."""
+    global _MAIL_MODULE
+    if _MAIL_MODULE is None:
+        _MAIL_MODULE = _load_ops("compass_verbatim_mail", "verbatim_mail.py")
+    return _MAIL_MODULE
+
+
 def tool_verbatim_recall(args: dict) -> dict:
-    """原文召回:从会话的原始记录(transcript jsonl)里找出当时说过的原话,带出处(哪个文件、第几行、什么时间)。
-    只索引人说的话和助手自己说的话;工具输出、工具调用、思考、钩子注入、API 报错都不进。"""
+    """原文召回:从会话的原始记录(transcript jsonl)与往来邮件的原文缓存里,找出当时说过的原话,
+    带出处(哪个文件、第几行、什么时间;邮件是线程与第几封)。会话只索引人说的话和助手自己说的话;
+    工具输出、工具调用、思考、钩子注入、API 报错都不进。邮件只读本机缓存,不发网络请求(缓存的刷新另有定时任务)。"""
     query = str(args.get("query") or "").strip()
     if not query:
         return _err("verbatim_recall needs a query")
+    source = str(args.get("source") or "sessions").strip()
+    if source not in ("sessions", "mail", "all"):
+        return _err(f"source must be sessions, mail or all · got {source!r}")
     project = str(args.get("project") or "").strip() or resolve_project(None)
     if not project:
         return _err("no project found · set NAUTILUS_COMPASS_PROJECT or pass project=")
-    verbatim = _verbatim()
-    try:
-        turns, stats = verbatim.build_index(project)
-    except OSError as exc:
-        return _err(f"verbatim index could not be built: {exc}")
-    hits = verbatim.search(turns, query, days=int(args.get("days") or 0), role=args.get("role") or None,
-                           contains=args.get("contains") or None, top=int(args.get("top") or 5))
-    header = f"verbatim_recall · {project} · {len(turns)} turns from {stats.get('files', 0)} transcripts"
+    turns, parts = [], []
+    if source in ("sessions", "all"):
+        verbatim = _verbatim()
+        try:
+            session_turns, stats = verbatim.build_index(project)
+        except OSError as exc:
+            return _err(f"verbatim index could not be built: {exc}")
+        turns += session_turns
+        parts.append(f"{len(session_turns)} turns from {stats.get('files', 0)} transcripts")
+    if source in ("mail", "all"):
+        try:
+            mail = _mail()
+            mail_turns, threads = mail.all_turns(), len(mail.tracked_threads())
+        except (OSError, ValueError) as exc:
+            return _err(f"mail cache could not be read: {exc}")
+        turns += mail_turns
+        parts.append(f"mail: {len(mail_turns)} messages from {threads} threads")
+    hits = _verbatim().search(turns, query, days=int(args.get("days") or 0), role=args.get("role") or None,
+                              contains=args.get("contains") or None, top=int(args.get("top") or 5))
+    header = f"verbatim_recall · {project} · " + " · ".join(parts)
     if not hits:
         return _ok(f"{header} · no turn mentions {query!r}")
-    return _ok(f"{header} · {len(hits)} hits\n" + verbatim.format_hits(hits, project, width=1200))
+    return _ok(f"{header} · {len(hits)} hits\n" + _verbatim().format_hits(hits, project, width=1200))
 
 
 TOOLS = {
@@ -1608,6 +1638,8 @@ TOOLS = {
                     "role": {"type": "string", "enum": ["user", "assistant"], "description": "Only the human's turns or only the assistant's"},
                     "contains": {"type": "string", "description": "The turn must contain this text"},
                     "top": {"type": "integer", "default": 5, "description": "How many hits to return"},
+                    "source": {"type": "string", "enum": ["sessions", "mail", "all"], "default": "sessions",
+                               "description": "sessions = transcript files; mail = cached original text of email threads (local cache, no network); all = both"},
                 },
                 "required": ["query"],
             },

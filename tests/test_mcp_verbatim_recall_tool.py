@@ -60,6 +60,24 @@ def test_tool_needs_a_query(server):
     assert result.get("isError") and "needs a query" in result["content"][0]["text"]
 
 
+def test_tool_searches_mail_threads_too(server, tmp_path, monkeypatch):
+    mail = _load("verbatim_mail_under_test", ROOT / "ops" / "verbatim_mail.py")
+    monkeypatch.setattr(mail, "CACHE_DIR", tmp_path / "mail")
+    save = tmp_path / "mail" / "t9.json"
+    save.parent.mkdir(parents=True)
+    save.write_text(json.dumps({"thread_id": "t9", "messages": [
+        {"id": "m1", "internalDate": "1796022240000", "payload": {"headers": [{"name": "From", "value": "Partner <p@example.org>"},
+                                                                              {"name": "Subject", "value": "横评"}],
+                                                                "parts": [{"mimeType": "text/plain", "body": {"data": "5L-u5pS556i_"}}]}},
+    ]}, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "mail" / "threads.json").write_text(json.dumps({"me": "me@example.com", "threads": ["t9"]}), encoding="utf-8")
+    monkeypatch.setattr(server, "_MAIL_MODULE", mail)
+    result = server.tool_verbatim_recall({"query": "横评 修改稿", "project": "proj", "source": "mail"})
+    text = result["content"][0]["text"]
+    assert not result.get("isError") and "gmail:t9:1" in text and "修改稿" in text and "mail: 1 messages from 1 threads" in text
+    assert server.TOOLS["verbatim_recall"]["schema"]["inputSchema"]["properties"]["source"]["enum"] == ["sessions", "mail", "all"]
+
+
 def test_tool_is_registered_as_read_only(server):
     assert server.TOOLS["verbatim_recall"]["fn"] is server.tool_verbatim_recall
     assert server.TOOL_SCOPE_MAP["verbatim_recall"] == "tools.read"

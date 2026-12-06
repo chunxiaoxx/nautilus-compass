@@ -199,16 +199,32 @@ def format_hits(hits: list[dict], project: str, width: int = 600) -> str:
     return "\n".join(lines)
 
 
+_MAIL = None
+
+
+def _mail_module():
+    """ops/verbatim_mail.py next to this file: the original text of email threads, read from its local cache."""
+    global _MAIL
+    if _MAIL is None:
+        import importlib.util as _ilu
+        spec = _ilu.spec_from_file_location("compass_verbatim_mail", Path(__file__).with_name("verbatim_mail.py"))
+        _MAIL = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(_MAIL)
+    return _MAIL
+
+
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Recall over the original text of past sessions (transcript jsonl).")
+    parser = argparse.ArgumentParser(description="Recall over the original text of past sessions (transcript jsonl) and of email threads.")
     parser.add_argument("query")
     parser.add_argument("--project", default=None, help="project directory name under ~/.claude/projects (default: this folder)")
     parser.add_argument("--days", type=int, default=0, help="only turns from the last N days (0 = no limit)")
-    parser.add_argument("--role", choices=("user", "assistant"), default=None)
+    parser.add_argument("--role", choices=("user", "assistant", "inbound", "outbound"), default=None)
     parser.add_argument("--contains", default=None, help="the turn must contain this text")
     parser.add_argument("--top", type=int, default=5)
     parser.add_argument("--min-coverage", type=float, default=0.0,
                         help="only turns containing at least this share of the query's words (e.g. 0.6 for automatic injection)")
+    parser.add_argument("--source", choices=("sessions", "mail", "all"), default="sessions",
+                        help="sessions = transcript files (default); mail = cached original text of email threads (no network); all = both")
     parser.add_argument("--full", action="store_true", help="print whole turns instead of the first 600 characters")
     parser.add_argument("--rebuild", action="store_true", help="drop the cache and read every transcript again")
     args = parser.parse_args(argv)
@@ -217,16 +233,27 @@ def main(argv=None) -> int:
     if args.rebuild:
         (CACHE_DIR / f"{project}.json").unlink(missing_ok=True)
     started = time.monotonic()
-    try:
-        turns, stats = build_index(project)
-    except OSError as error:
-        print(f"index could not be built: {error}", file=sys.stderr)
-        return 2
+    turns, stats, parts = [], {}, []
+    if args.source in ("sessions", "all"):
+        try:
+            turns, stats = build_index(project)
+        except OSError as error:
+            print(f"index could not be built: {error}", file=sys.stderr)
+            return 2
+        parts.append(f"{len(turns)} turns from {stats.get('files', 0)} transcripts "
+                     f"(read: reused {stats.get('reused', 0)}, extended {stats.get('extended', 0)}, rebuilt {stats.get('rebuilt', 0)}, new {stats.get('new', 0)})")
+    if args.source in ("mail", "all"):
+        try:
+            mail = _mail_module()
+            mail_turns = mail.all_turns()
+        except (OSError, ValueError) as error:
+            print(f"mail cache could not be read: {error}", file=sys.stderr)
+            return 2
+        turns = turns + mail_turns
+        parts.append(f"mail: {len(mail_turns)} messages from {len(mail.tracked_threads())} threads")
     hits = search(turns, args.query, days=args.days, role=args.role, contains=args.contains, top=args.top,
                   min_coverage=args.min_coverage)
-    print(f"verbatim recall · {project} · {len(turns)} turns from {stats.get('files', 0)} transcripts "
-          f"(read: reused {stats.get('reused', 0)}, extended {stats.get('extended', 0)}, rebuilt {stats.get('rebuilt', 0)}, new {stats.get('new', 0)}) "
-          f"in {time.monotonic() - started:.1f}s · query: {args.query!r}")
+    print(f"verbatim recall · {project} · " + " · ".join(parts) + f" · {time.monotonic() - started:.1f}s · query: {args.query!r}")
     print(f"hits: {len(hits)}")
     if hits:
         print(format_hits(hits, project, width=0 if args.full else 600))
