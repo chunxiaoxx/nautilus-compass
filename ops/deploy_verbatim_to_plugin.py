@@ -3,6 +3,7 @@
 Steps (all on this machine, all reversible):
   1. copy the verbatim_* modules from the repository into the plugin's ops/;
   2. add the `verbatim_recall` tool to the plugin's mcp_server.py (same three insertions as in the repository);
+     on a later run an older tool block is replaced by the repository's current one;
   3. reorder the plugin's hook.sh: the original-text recall runs first, and the memory-card recall (slow, bound to
      the daemon) runs only when the original text has no hit.
 Backups: <file>.bak-20261206-verbatim next to each file the first time it changes. Prints what it did; safe to re-run
@@ -26,27 +27,43 @@ for name in MODULES:
         shutil.copy2(repo / "ops" / name, target)
         print(f"ops/{name}: copied")
 
-# 2. the tool in the plugin's mcp_server.py
+# 2. the tool in the plugin's mcp_server.py — the whole block (functions + table entry) is compared with the
+#    repository's; the first time it is inserted, later runs replace an older block, so a change on this side travels.
 server = plugin / "mcp_server.py"
 text = server.read_text(encoding="utf-8")
-if "verbatim_recall" in text:
-    print("mcp_server.py: already carries the tool")
-else:
-    source = (repo / "mcp_server.py").read_text(encoding="utf-8")
-    start = source.index("_VERBATIM_MODULE = None\n")
-    end = source.index("\n\nTOOLS = {\n", start)      # the functions only; the tool table that follows is not part of the block
-    block = source[start:end] + "\n\n"
-    tool_start = source.index('    "verbatim_recall": {\n        "fn": tool_verbatim_recall,')
-    tool_end = source.index('    "drift_check": {\n        "fn": tool_drift_check,')
-    tools_entry = source[tool_start:tool_end]
-    assert text.count("TOOLS = {\n") == 1 and text.count('    "drift_check": {\n        "fn": tool_drift_check,') == 1
+source = (repo / "mcp_server.py").read_text(encoding="utf-8")
+BLOCK_HEAD, BLOCK_TAIL = "_VERBATIM_MODULE = None\n", "\n\nTOOLS = {\n"
+ENTRY_HEAD, ENTRY_TAIL = '    "verbatim_recall": {\n        "fn": tool_verbatim_recall,', '    "drift_check": {\n        "fn": tool_drift_check,'
+
+
+def pieces(code):
+    start = code.index(BLOCK_HEAD)
+    block = code[start:code.index(BLOCK_TAIL, start)] + "\n\n"
+    entry = code[code.index(ENTRY_HEAD):code.index(ENTRY_TAIL)]
+    return block, entry
+
+
+block, entry = pieces(source)
+if "verbatim_recall" not in text:
+    assert text.count("TOOLS = {\n") == 1 and text.count(ENTRY_TAIL) == 1
     assert text.count('    "thread_recall": "tools.read",\n') == 1
     shutil.copy2(server, server.with_name(f"mcp_server.py.bak-{STAMP}"))
     text = text.replace("TOOLS = {\n", block + "TOOLS = {\n", 1)
-    text = text.replace('    "drift_check": {\n        "fn": tool_drift_check,', tools_entry + '    "drift_check": {\n        "fn": tool_drift_check,', 1)
+    text = text.replace(ENTRY_TAIL, entry + ENTRY_TAIL, 1)
     text = text.replace('    "thread_recall": "tools.read",\n', '    "thread_recall": "tools.read",\n    "verbatim_recall": "tools.read",\n', 1)
     server.write_text(text, encoding="utf-8", newline="\n")
     print("mcp_server.py: tool added (backup mcp_server.py.bak-%s)" % STAMP)
+else:
+    old_block, old_entry = pieces(text)
+    if (old_block, old_entry) == (block, entry):
+        print("mcp_server.py: tool block already identical")
+    else:
+        shutil.copy2(server, server.with_name(f"mcp_server.py.bak-{STAMP}-r2"))
+        text = text.replace(old_block, block, 1).replace(old_entry, entry, 1)
+        assert pieces(text) == (block, entry)
+        server.write_text(text, encoding="utf-8", newline="\n")
+        print(f"mcp_server.py: tool block replaced (functions {old_block != block}, table entry {old_entry != entry}; "
+              f"backup mcp_server.py.bak-{STAMP}-r2)")
 
 # 3. the hook: original text first; cards only when the original text has no hit
 hook = plugin / "hook.sh"

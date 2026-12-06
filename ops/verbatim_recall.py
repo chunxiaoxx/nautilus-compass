@@ -204,7 +204,8 @@ EXTRA_SOURCES = {
     "mail": ("compass_verbatim_mail", "verbatim_mail.py", lambda m: f"{len(m.all_turns())} messages from {len(m.tracked_threads())} threads"),
     "github": ("compass_verbatim_github", "verbatim_github.py", lambda m: f"{len(m.all_turns())} entries from {len(m.tracked())} issues"),
     "platform": ("compass_verbatim_platform", "verbatim_platform.py", lambda m: f"{len(m.all_turns())} letters"),
-    "repo": ("compass_verbatim_repo", "verbatim_repo.py", lambda m: f"{len(m.all_turns())} chunks of the repository's own documents"),
+    "repo": ("compass_verbatim_repo", "verbatim_repo.py",
+             lambda m: f"{len(m.all_turns())} chunks of documents in {m.roots_label()}"),
 }
 _EXTRA: dict = {}
 
@@ -231,7 +232,8 @@ def main(argv=None) -> int:
     parser.add_argument("--min-coverage", type=float, default=0.0,
                         help="only turns containing at least this share of the query's words (e.g. 0.6 for automatic injection)")
     parser.add_argument("--source", choices=("sessions", "mail", "github", "platform", "repo", "all"), default="sessions",
-                        help="sessions = transcript files (default); mail / github / platform = local caches of the original text (no network); all = everything")
+                        help="sessions = transcript files (default); mail / github / platform = local caches of the original text (no network); "
+                             "repo = documents of the checkout being worked in; all = everything")
     parser.add_argument("--full", action="store_true", help="print whole turns instead of the first 600 characters")
     parser.add_argument("--rebuild", action="store_true", help="drop the cache and read every transcript again")
     args = parser.parse_args(argv)

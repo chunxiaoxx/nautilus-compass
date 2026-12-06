@@ -9,9 +9,16 @@ decision is on. Markdown is cut at headings, then at paragraph boundaries; nothi
 What is indexed: root-level *.md, ops/*.md and ops/*.json, docs/**/*.md. Left out on purpose: runtime output,
 dependencies, build artifacts, checkouts inside the checkout, and any file over MAX_BYTES.
 
+Which repository: the checkout being worked in — the folder the hook or the MCP server stands in, when it has a .git —
+else this package's own checkout. Before 2026-12-06 evening it was always the package's own checkout, which on this
+machine is the plugin copy: a mirror that lags behind the repository the work happens in. `COMPASS_REPO_ROOT` pins the
+list (several roots separated by the platform's path separator); from the second root on, a file's coordinate carries
+its repository's folder name (`repo:beta/docs/b.md`), so two repositories cannot be confused for one another.
+
 Usage:
   python -I ops/verbatim_repo.py search "<query>" [--top 5] [--min-coverage 0.6]
   python -I ops/verbatim_repo.py show <relative path>
+  python -I ops/verbatim_repo.py warm [folder ...]        # read every checkout under the folder(s) once, ahead of the hook
 """
 from __future__ import annotations
 
@@ -19,11 +26,12 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
-DEFAULT_ROOT = Path(__file__).resolve().parent.parent
+OWN_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = Path.home() / ".claude" / ".cache" / "verbatim" / "repo"
 MAX_CHARS, MAX_BYTES = 1500, 2_000_000
 EXCLUDED_PARTS = {"node_modules", ".git", ".claude", ".venv", "venv", "__pycache__", "runtime", "dist", "build",
@@ -94,9 +102,22 @@ def file_turns(root: Path, path: Path) -> list[dict]:
     return turns
 
 
+def default_roots() -> list[Path]:
+    """Which repositories' documents to keep, in order: the checkout being worked in, else this package's own."""
+    pinned = [Path(part).resolve() for part in (os.environ.get("COMPASS_REPO_ROOT") or "").split(os.pathsep) if part.strip()]
+    if pinned:
+        return pinned
+    here = Path.cwd().resolve()
+    return [here if (here / ".git").exists() else OWN_ROOT.resolve()]
+
+
+def roots_label() -> str:
+    return " + ".join(str(root) for root in default_roots())
+
+
 def build_index(root: Path | None = None) -> tuple[list[dict], dict]:
-    """Every document's chunks. A file whose size and mtime are unchanged is not read again."""
-    root = DEFAULT_ROOT if root is None else Path(root)
+    """One repository's chunks. A file whose size and mtime are unchanged is not read again."""
+    root = default_roots()[0] if root is None else Path(root)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache = CACHE_DIR / (hashlib.sha1(str(root).encode()).hexdigest()[:12] + ".json")
     state: dict = {}
@@ -133,8 +154,29 @@ def build_index(root: Path | None = None) -> tuple[list[dict], dict]:
 
 
 def all_turns() -> list[dict]:
-    """Every cached chunk; reads only the documents that changed since the last call."""
-    return build_index()[0]
+    """Every cached chunk of every root; reads only the documents that changed since the last call."""
+    turns: list[dict] = []
+    for number, root in enumerate(default_roots()):
+        chunks = build_index(root)[0]
+        if number:                                    # not the first repository: its folder name becomes part of the coordinate
+            name = f"repo:{root.name}/"
+            chunks = [{**chunk, "src": name + chunk["src"][len("repo:"):], "msg_id": name + chunk["msg_id"][len("repo:"):]}
+                      for chunk in chunks]
+        turns += chunks
+    return turns
+
+
+def warm(folders: list[Path]) -> list[dict]:
+    """Read every checkout directly under each folder once, so the first question asked there does not pay for it.
+    Returns one row of statistics per checkout; a folder that does not exist contributes nothing."""
+    rows: list[dict] = []
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        for child in sorted(folder.iterdir()):
+            if child.is_dir() and (child / ".git").exists():
+                rows.append({"root": child.resolve(), **build_index(child)[1]})
+    return rows
 
 
 def main(argv=None) -> int:
@@ -146,9 +188,17 @@ def main(argv=None) -> int:
     find.add_argument("--min-coverage", type=float, default=0.0)
     show = commands.add_parser("show")
     show.add_argument("path")
+    warm_cmd = commands.add_parser("warm")
+    warm_cmd.add_argument("folder", nargs="*", default=[str(Path.home() / "Projects")])
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    turns, stats = build_index()
+    if args.command == "warm":
+        rows = warm([Path(part) for part in args.folder])
+        for row in rows:
+            print(f"{row['root']} · {row['files']} documents (read {row['read']}, unchanged {row['unchanged']})")
+        print(f"warmed {len(rows)} checkouts")
+        return 0
+    turns = all_turns()
     if args.command == "show":
         mine = [t for t in turns if t["src"] == f"repo:{args.path}"]
         for turn in mine:
@@ -159,7 +209,7 @@ def main(argv=None) -> int:
     recall = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(recall)
     hits = recall.search(turns, args.query, top=args.top, min_coverage=args.min_coverage)
-    print(f"repo verbatim · {len(turns)} chunks from {stats['files']} documents (read {stats['read']}, unchanged {stats['unchanged']}) · hits: {len(hits)}")
+    print(f"repo verbatim · {len(turns)} chunks · documents of {roots_label()} · hits: {len(hits)}")
     for hit in hits:
         print(f"{hit['src']}:{hit['line']} · mtime {hit['ts']} · coverage {hit.get('coverage', 1):.2f}")
         print(hit["text"][:800])

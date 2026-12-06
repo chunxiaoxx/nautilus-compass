@@ -3,8 +3,11 @@
 What must hold: every markdown/JSON document under the repository (minus noise directories and oversized files) is
 indexed in chunks that keep their coordinates (path and first line), unchanged by any rewriting; a file that did not
 change is not read again, a file that changed is read whole again; nothing outside the repository is touched.
+Which repository: the checkout being worked in (where the hook or the MCP server stands), else the package's own
+checkout; `COMPASS_REPO_ROOT` pins the list, and a second repository's files carry its folder name.
 """
 import importlib.util
+import os
 import time
 from pathlib import Path
 
@@ -81,11 +84,60 @@ def test_index_is_incremental_and_skips_noise(tmp_path, monkeypatch):
     assert hits and hits[0]["src"] == "repo:ops/notes.json" and hits[0]["line"] == 1
 
 
-def test_default_root_is_the_repository_and_oversized_files_are_skipped(tmp_path, monkeypatch):
+def test_root_is_the_project_being_worked_in_and_oversized_files_are_skipped(tmp_path, monkeypatch):
     monkeypatch.setattr(vrepo, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.delenv("COMPASS_REPO_ROOT", raising=False)
     root = tmp_path / "repo"
+    (root / ".git").mkdir(parents=True)
     write(root / "docs" / "big.md", "x" * (vrepo.MAX_BYTES + 10))
     write(root / "docs" / "AGENTS.md", "# 启动卡\n\n先答清本框身份。\n")
-    monkeypatch.setattr(vrepo, "DEFAULT_ROOT", root)
+    monkeypatch.setattr(vrepo, "OWN_ROOT", tmp_path / "elsewhere")
+    monkeypatch.chdir(root)
+    assert vrepo.default_roots() == [root.resolve()]
     turns, stats = vrepo.build_index()
     assert [t["src"] for t in turns] == ["repo:docs/AGENTS.md"] and stats["skipped"] == 1
+
+
+def test_folder_that_is_not_a_checkout_falls_back_to_the_packages_own_checkout(tmp_path, monkeypatch):
+    monkeypatch.delenv("COMPASS_REPO_ROOT", raising=False)
+    plain = tmp_path / "notes"                                   # a folder with documents but no .git
+    plain.mkdir()
+    monkeypatch.chdir(plain)
+    own = tmp_path / "own"
+    (own / ".git").mkdir(parents=True)
+    monkeypatch.setattr(vrepo, "OWN_ROOT", own)
+    assert vrepo.default_roots() == [own.resolve()]
+    assert vrepo.roots_label() == str(own.resolve())
+
+
+def test_pinned_roots_are_used_as_listed_and_the_second_repository_is_named_in_coordinates(tmp_path, monkeypatch):
+    monkeypatch.setattr(vrepo, "CACHE_DIR", tmp_path / "cache")
+    first, second = tmp_path / "alpha", tmp_path / "beta"
+    write(first / "docs" / "a.md", "# 甲\n\n甲仓库里定的:kkk111。\n")
+    write(second / "docs" / "b.md", "# 乙\n\n乙仓库里定的:kkk222。\n")
+    monkeypatch.setenv("COMPASS_REPO_ROOT", os.pathsep.join([str(first), str(second), ""]))
+    monkeypatch.chdir(tmp_path)                                  # where we stand must not matter once the list is pinned
+    assert vrepo.default_roots() == [first.resolve(), second.resolve()]
+    turns = vrepo.all_turns()
+    assert {t["src"] for t in turns} == {"repo:docs/a.md", "repo:beta/docs/b.md"}
+    assert {t["msg_id"] for t in turns} == {"repo:docs/a.md", "repo:beta/docs/b.md"}     # the id moves with the coordinate
+    assert vrepo.roots_label() == f"{first.resolve()} + {second.resolve()}"
+    hits = vr.search(turns, "kkk222", min_coverage=1.0)
+    assert hits and hits[0]["src"] == "repo:beta/docs/b.md"
+    turns, _ = vrepo.build_index(second)                         # one repository on its own keeps the plain coordinate
+    assert [t["src"] for t in turns] == ["repo:docs/b.md"]
+
+
+def test_warm_reads_every_checkout_under_a_folder_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(vrepo, "CACHE_DIR", tmp_path / "cache")
+    base = tmp_path / "projects"
+    for name in ("one", "two"):
+        (base / name / ".git").mkdir(parents=True)
+        write(base / name / "docs" / f"{name}.md", f"# {name}\n\n{name} 的决定。\n")
+    (base / "not_a_checkout").mkdir()
+    report = vrepo.warm([base])
+    assert [row["root"] for row in report] == [(base / "one").resolve(), (base / "two").resolve()]
+    assert all(row["files"] == 1 for row in report)
+    again = vrepo.warm([base])
+    assert all(row["read"] == 0 and row["unchanged"] == 1 for row in again)
+    assert vrepo.warm([tmp_path / "missing"]) == []

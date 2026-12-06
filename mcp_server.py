@@ -1450,7 +1450,7 @@ _EXTRA_SOURCES = {
     "platform": ("compass_verbatim_platform", "verbatim_platform.py",
                  lambda m: f"platform: {len(m.all_turns())} letters"),
     "repo": ("compass_verbatim_repo", "verbatim_repo.py",
-             lambda m: f"repo: {len(m.all_turns())} chunks of the repository's own documents"),
+             lambda m: f"repo: {len(m.all_turns())} chunks of documents in {m.roots_label()}"),
 }
 _SOURCE_MODULES: dict = {}
 
@@ -1485,7 +1485,8 @@ def _source_module(key: str):
 
 def tool_verbatim_recall(args: dict) -> dict:
     """原文召回:从会话的原始记录(transcript jsonl)、三类原文缓存(往来邮件、GitHub 议题、平台函件)与仓库自身的文档里,
-    找出当时说过的原话,带出处(会话是文件与行号、时间;邮件是线程与第几封;议题是条目序号;函件是编号)。
+    找出当时说过的原话,带出处(会话是文件与行号、时间;邮件是线程与第几封;议题是条目序号;函件是编号;仓库文档是路径与行号)。
+    仓库文档取的是当前所在的检出(摘要行写明是哪一个目录),不在检出里时取本包自己的检出。
     会话只索引人说的话和助手自己说的话;工具输出、工具调用、思考、钩子注入、API 报错都不进。
     三类缓存只读本机,不发网络请求(缓存的刷新另有定时任务)。"""
     query = str(args.get("query") or "").strip()
