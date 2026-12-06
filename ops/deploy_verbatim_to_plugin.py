@@ -24,8 +24,6 @@ from pathlib import Path
 STAMP = "20261206-verbatim"
 MODULES = ("verbatim_recall.py", "verbatim_mail.py", "verbatim_github.py", "verbatim_platform.py", "verbatim_repo.py")
 HOOK_BACKUP = f"hook.sh.bak-{STAMP}"
-OUTCOME_LOG = "hook_outcomes.jsonl"                     # every hook written by the current step 3 carries this
-OLDER_ORDER = 'if [ -z "${VH:-}" ]; then'              # the first reordering: original text first, but the hook still exited early
 
 L1_MARK = "# ---- L1: T5 窗内判定"
 L2_HEAD = "# ---- L2: daemon 探活"
@@ -104,14 +102,16 @@ def rebuild_hook(old: str) -> str:
 
 
 def deploy_hook(plugin: Path) -> str:
+    """The hook is rebuilt from its backup on every run and compared with what is on disk; it is never taken on
+    trust because it "looks like" an earlier product of this script (that shortcut once reported "already the current
+    one" for a hook this script would no longer write)."""
     hook = plugin / "hook.sh"
     text = hook.read_text(encoding="utf-8")
-    if OUTCOME_LOG in text and OLDER_ORDER not in text:
-        return "hook.sh: already the current one"
     backup = hook.with_name(HOOK_BACKUP)
+    base = backup.read_text(encoding="utf-8") if backup.exists() else text
+    new = rebuild_hook(base)                          # raises before anything is written when the base lacks the shape
     if not backup.exists():
-        shutil.copy2(hook, backup)                   # the hook as it was before any of this, kept once
-    new = rebuild_hook(backup.read_text(encoding="utf-8"))
+        shutil.copy2(hook, backup)                    # the hook as it was before any of this, kept once
     if new == text:
         return "hook.sh: already the current one"
     hook.write_text(new, encoding="utf-8", newline="\n")

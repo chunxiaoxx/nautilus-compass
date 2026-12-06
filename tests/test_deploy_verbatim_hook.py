@@ -77,13 +77,16 @@ def sandbox(tmp_path):
 
     def build(daemon_port, timeout_s=3):
         """Deploy into the sandbox and make the hook testable: a known interpreter, a short timeout, a chosen daemon port."""
-        deploy.deploy_hook(plugin)
+        sandbox_deploy()
         text = (plugin / "hook.sh").read_text(encoding="utf-8")
         text = text.replace('PYTHON=""\n', f'PYTHON="{posix(sys.executable)}"\n', 1)
         text = text.replace("_L3_TIMEOUT=45", f"_L3_TIMEOUT={timeout_s}", 1)
         text = text.replace("127.0.0.1',9876", f"127.0.0.1',{daemon_port}", 1)
         (plugin / "hook.sh").write_text(text, encoding="utf-8", newline="\n")
         return plugin / "hook.sh"
+
+    def sandbox_deploy():
+        return deploy.deploy_hook(plugin)
 
     def run(hit, cards="ok", stamp_age=None, session="s1"):
         if stamp_age is not None:
@@ -97,7 +100,7 @@ def sandbox(tmp_path):
         made = calls.read_text(encoding="utf-8").split()
         return done, made
 
-    return SimpleNamespace(plugin=plugin, build=build, run=run, state=state, port=port, calls=calls)
+    return SimpleNamespace(plugin=plugin, build=build, deploy=sandbox_deploy, run=run, state=state, port=port, calls=calls)
 
 
 class pong:
@@ -194,10 +197,23 @@ def test_a_daemon_that_does_not_answer_skips_the_cards_but_not_the_original_text
 
 
 def test_deploying_twice_changes_nothing(sandbox):
-    first = sandbox.build(sandbox.port)
-    text = first.read_text(encoding="utf-8")
-    assert "already" in deploy.deploy_hook(sandbox.plugin)
-    assert first.read_text(encoding="utf-8") == text
+    assert "rebuilt" in sandbox.deploy()
+    hook = sandbox.plugin / "hook.sh"
+    text = hook.read_text(encoding="utf-8")
+    assert "already" in sandbox.deploy()
+    assert hook.read_text(encoding="utf-8") == text
+    assert (sandbox.plugin / "hook.sh.bak-20261206-verbatim").read_text(encoding="utf-8") == OLD_HOOK.read_text(encoding="utf-8")
+
+
+def test_a_hook_that_drifted_from_what_this_script_writes_is_rebuilt(sandbox):
+    sandbox.deploy()
+    hook = sandbox.plugin / "hook.sh"
+    guard = 'if [ -z "${VH:-}" ] && [ -z "${CARDS_SKIP:-}" ]; then'
+    drifted = hook.read_text(encoding="utf-8").replace(guard, 'if [ -z "${VH:-}" ] || [ -z "${CARDS_SKIP:-}" ]; then', 1)
+    assert drifted != hook.read_text(encoding="utf-8")
+    hook.write_text(drifted, encoding="utf-8", newline="\n")
+    assert "rebuilt" in sandbox.deploy()                # compared with the template every time, never taken on trust
+    assert hook.read_text(encoding="utf-8") != drifted and hook.read_text(encoding="utf-8").count(guard) == 2
 
 
 def test_a_hook_without_the_expected_shape_is_left_alone(sandbox):
