@@ -1,0 +1,23 @@
+[
+  {"id": "s01", "source": "sessions", "query": "Mac mini 关机了", "expect": "关机了", "where": "user, 2026-12-05"},
+  {"id": "s02", "source": "sessions", "query": "验真测试 跑 关机了 现在不用 需要是compass", "expect": "需要是compass", "where": "user, 2026-12-05"},
+  {"id": "s03", "source": "sessions", "query": "code80 支持并发 其余的事项继续推进", "expect": "code80 支持并发", "where": "user, 2026-12-06"},
+  {"id": "s04", "source": "sessions", "query": "compass 长期记忆应该真正发挥出作用", "expect": "长期记忆应该真正发挥出作用", "where": "user, 2026-12-06"},
+  {"id": "s05", "source": "sessions", "query": "原文存储 用到的时候召回 而不是依靠记忆碎片", "expect": "而不是依靠记忆碎片", "where": "user, 2026-12-06"},
+  {"id": "s06", "source": "sessions", "query": "为何不用 你在干什么 你为何会这样问", "expect": "你为何会这样问", "where": "user, 2026-12-06"},
+  {"id": "s07", "source": "sessions", "query": "glm-5.3 每个采样要用四五千个输出 token", "expect": "四五千", "where": "assistant, 2026-12-06"},
+  {"id": "s08", "source": "sessions", "query": "审计席 三天没有出报告 待机", "expect": "三天没有出报告", "where": "assistant, 2026-12-05"},
+  {"id": "s09", "source": "sessions", "query": "Code80 的 opus 上游拒绝并发", "expect": "上游拒绝并发", "where": "assistant, 2026-12-05"},
+  {"id": "s10", "source": "sessions", "query": "9 月循环留下的 10,902 个", "expect": "10,902", "where": "assistant, 2026-12-05"},
+  {"id": "m11", "source": "mail", "query": "模真真 测完 下线 测试报告 站点条目", "expect": "站点条目下线", "where": "inbound, 2026-12-02"},
+  {"id": "m12", "source": "mail", "query": "联合横评 四处细节修改并发布", "expect": "四处细节修改并发布", "where": "inbound, 2026-12-04"},
+  {"id": "m13", "source": "mail", "query": "GitHub has not assigned it yet CVE", "expect": "has not assigned it yet", "where": "outbound, 2026-12-01"},
+  {"id": "m14", "source": "mail", "query": "Security report unauthenticated cross-project memory disclosure", "expect": "cross-project memory disclosure", "where": "subject line, reporter thread"},
+  {"id": "m15", "source": "mail", "query": "Build failed for nautilus-compass glama", "expect": "build for nautilus-compass has failed", "where": "inbound, 2026-12-02"},
+  {"id": "m16", "source": "mail", "query": "olud.ai unclaimed nautilus-compass", "expect": "unclaimed", "where": "inbound, 2026-12-04"},
+  {"id": "m17", "source": "mail", "query": "Closing not an OR-Tools issue", "expect": "not an OR-Tools issue", "where": "inbound, 2026-12-04"},
+  {"id": "g18", "source": "github", "query": "keep the fixture ledger frozen through the pilot", "expect": "frozen", "where": "alanwang100, 2026-12-01"},
+  {"id": "g19", "source": "github", "query": "15/0/0 confirms the rebuild is clean", "expect": "15/0/0 confirms", "where": "alanwang100, 2026-12-01"},
+  {"id": "p20", "source": "platform", "query": "签一枚只读 compass 令牌 Mac 上的 Codex", "expect": "只读 compass 令牌", "where": "platform→compass, 2026-12-01"},
+  {"id": "p21", "source": "platform", "query": "改进增量 过审 过判分件 下周实验 阻塞", "expect": "下周实验", "where": "OGE reminder, 2026-12-05"}
+]

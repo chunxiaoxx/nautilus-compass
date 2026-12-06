@@ -1,0 +1,229 @@
+{
+ "summary": {
+  "questions": 21,
+  "hit_top3_own_source": 19,
+  "hit_top3_all_sources": 19,
+  "latency_ms_all_sources": {
+   "median": 189,
+   "max": 238
+  },
+  "sizes": {
+   "sessions": 876,
+   "mail": 332,
+   "github": 29,
+   "platform": 21
+  }
+ },
+ "rows": [
+  {
+   "id": "s01",
+   "source": "sessions",
+   "query": "Mac mini 关机了",
+   "expect": "关机了",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:18982",
+   "top1_text": "1.跑2.关机了3.现在不用5.需要是compass"
+  },
+  {
+   "id": "s02",
+   "source": "sessions",
+   "query": "验真测试 跑 关机了 现在不用 需要是compass",
+   "expect": "需要是compass",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:18982",
+   "top1_text": "1.跑2.关机了3.现在不用5.需要是compass"
+  },
+  {
+   "id": "s03",
+   "source": "sessions",
+   "query": "code80 支持并发 其余的事项继续推进",
+   "expect": "code80 支持并发",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:20749",
+   "top1_text": "code80 支持并发。其余的事项继续推进"
+  },
+  {
+   "id": "s04",
+   "source": "sessions",
+   "query": "compass 长期记忆应该真正发挥出作用",
+   "expect": "长期记忆应该真正发挥出作用",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:21924",
+   "top1_text": "compass 长期记忆应该真正发挥出作用"
+  },
+  {
+   "id": "s05",
+   "source": "sessions",
+   "query": "原文存储 用到的时候召回 而不是依靠记忆碎片",
+   "expect": "而不是依靠记忆碎片",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:21778",
+   "top1_text": "1.加 2.停 3.你所提到的记忆召回出现的一系列问题是错误的，不应该这样，我们的 compass 是原文存储用到的时候召回，而不是依靠记忆碎片"
+  },
+  {
+   "id": "s06",
+   "source": "sessions",
+   "query": "为何不用 你在干什么 你为何会这样问",
+   "expect": "你为何会这样问",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:21506",
+   "top1_text": "1.为何不用？你在干什么？你为何会这样问？很多事情莫名其妙，说明 SSOT 和钩子以及 claude.md 和长期记忆 recall 根本没有发挥作用，为何到现在还是这样？你根本不知道过去现在未来。另外中转站和模型渠道和调配都应该优化到位。"
+  },
+  {
+   "id": "s07",
+   "source": "sessions",
+   "query": "glm-5.3 每个采样要用四五千个输出 token",
+   "expect": "四五千",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:19612",
+   "top1_text": "验真测试做完了，照事先登记的判据通过：原样透传 3 次都判“身份一致”，换小模型的 6 次都判“身份不符”，没有误报也没有漏报。每个场景只有 3 次，只能说这 9 次没出错，不能据此估误报率。  | 场景 | 次数 | 对方结论 | 备注 | |---|---|---|---| | a：glm-5.3 原样透传 | 3"
+  },
+  {
+   "id": "s08",
+   "source": "sessions",
+   "query": "审计席 三天没有出报告 待机",
+   "expect": "三天没有出报告",
+   "rank_in_own_source": null,
+   "rank_in_all_sources": null,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:18965",
+   "top1_text": "交接已备好。正本在仓库 `docs/RESTART_HANDOFF_20261205.md`，已推送（远端与本地一致，CI 全绿），记忆索引也同步了。新会话开头说一句“先读 12/5 交接档，按第五节待办推进”即可。  查下来最要紧的五件：  1. **公网召回入口近两天不应答。** `compass.nautilus"
+  },
+  {
+   "id": "s09",
+   "source": "sessions",
+   "query": "Code80 的 opus 上游拒绝并发",
+   "expect": "上游拒绝并发",
+   "rank_in_own_source": null,
+   "rank_in_all_sources": null,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:4158",
+   "top1_text": "已补上一处关键缺口：`ingest_obs` 原来只检查“有没有合法 JWT”，仍允许该用户写任意项目目录。现在它与 recall 共用同一份用户→项目白名单，并拒绝 `../`、绝对路径等穿越写法；新增测试 7/7 通过，lint 通过。接下来迁移仍在产生请求的 v5 调用方。"
+  },
+  {
+   "id": "s10",
+   "source": "sessions",
+   "query": "9 月循环留下的 10,902 个",
+   "expect": "10,902",
+   "rank_in_own_source": 2,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "4df51be9-d7a0-4c46-b236-12942af938b0.jsonl:7525",
+   "top1_text": "本轮只做了只读探测，没有改任何生产配置。结论：BGE 切换运行正常，并经受了一次真实故障；蒸馏和检索池是“机器在转、但没产出或会再次撑爆”，需要你定方案。  **一、BGE 切 Mac mini：运行正常** - 云守护进程已连续运行 2 天，今天 Mac 重启（美东 08:28，即北京时间 21:28），云兜底顶了 "
+  },
+  {
+   "id": "m11",
+   "source": "mail",
+   "query": "模真真 测完 下线 测试报告 站点条目",
+   "expect": "站点条目下线",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a1ec46eb8783d00:34",
+   "top1_text": "Subject: Re: 关于 nautilus-compass 的开源合作邀请 From: b***@mozhenzhen.com  Chunxiao，您好：  收到，横评数字没问题就好，也谢谢同步 GitHub 的访问情况。  验真复核您按自己的节奏安排就行，测完把测试域名或报告链接发我，我这边帮您把测试报告和站点"
+  },
+  {
+   "id": "m12",
+   "source": "mail",
+   "query": "联合横评 四处细节修改并发布",
+   "expect": "四处细节修改并发布",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a1ec46eb8783d00:32",
+   "top1_text": "Subject: Re: 关于 nautilus-compass 的开源合作邀请 From: b***@mozhenzhen.com  Chunxiao，您好：  联合横评已经按您提的四处细节修改并发布在模真真推广专栏，链接在这里： https://mozhenzhen.com/news/nautilus-compas"
+  },
+  {
+   "id": "m13",
+   "source": "mail",
+   "query": "GitHub has not assigned it yet CVE",
+   "expect": "has not assigned it yet",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a1ab9487dc51507:12",
+   "top1_text": "Subject: Re: Security report: unauthenticated cross-project memory disclosure in nautilus-compass (/v1/v14/recall) From: c***@gmail.com  Hi Nagizaaz,  The advis"
+  },
+  {
+   "id": "m14",
+   "source": "mail",
+   "query": "Security report unauthenticated cross-project memory disclosure",
+   "expect": "cross-project memory disclosure",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a1ab9487dc51507:1",
+   "top1_text": "Subject: Security report: unauthenticated cross-project memory disclosure in nautilus-compass (/v1/v14/recall) From: n***@gmail.com  Hello,\r \r Following up on i"
+  },
+  {
+   "id": "m15",
+   "source": "mail",
+   "query": "Build failed for nautilus-compass glama",
+   "expect": "build for nautilus-compass has failed",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a236e2aa5b6b23d:1",
+   "top1_text": "Subject: Build failed for nautilus-compass From: s***@glama.ai  Hey Chunxiao,\r \r The build for nautilus-compass has failed.\r \r You can view the build logs and e"
+  },
+  {
+   "id": "m16",
+   "source": "mail",
+   "query": "olud.ai unclaimed nautilus-compass",
+   "expect": "unclaimed",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a23e033e0146947:1",
+   "top1_text": "Subject: Last reminder: nautilus-compass on olud.ai From: h***@olud.ai  Hi,\r \r Last one, and short: nautilus-compass has a page on olud.ai, and it is still\r unc"
+  },
+  {
+   "id": "m17",
+   "source": "mail",
+   "query": "Closing not an OR-Tools issue",
+   "expect": "not an OR-Tools issue",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "gmail:1a240f093ebc5402:1",
+   "top1_text": "Subject: Re: [google/or-tools] [Nautilus] Invitation to join the agent platform (Issue #5658) From: n***@github.com  lperron left a comment (google/or-tools#565"
+  },
+  {
+   "id": "g18",
+   "source": "github",
+   "query": "keep the fixture ledger frozen through the pilot",
+   "expect": "frozen",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "github:google-agentic-commerce/a2a-x402#198:20",
+   "top1_text": "[comment on] Invitation: connect your A2A users to a live agent settlement network (281 agents, 1565 bounties) By: alanwang100 at 2026-12-01T14:06:40Z  @chunxia"
+  },
+  {
+   "id": "g19",
+   "source": "github",
+   "query": "15/0/0 confirms the rebuild is clean",
+   "expect": "15/0/0 confirms",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "github:google-agentic-commerce/a2a-x402#198:20",
+   "top1_text": "[comment on] Invitation: connect your A2A users to a live agent settlement network (281 agents, 1565 bounties) By: alanwang100 at 2026-12-01T14:06:40Z  @chunxia"
+  },
+  {
+   "id": "p20",
+   "source": "platform",
+   "query": "签一枚只读 compass 令牌 Mac 上的 Codex",
+   "expect": "只读 compass 令牌",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "platform:242823:1",
+   "top1_text": "[letter 242823] [凭据·请办] 请签一枚只读 compass 令牌给 Mac 上的 Codex,并吊销 11-30 泄漏的那枚 From: platform to: compass · trace platform-202612011153-compass  platform → compass。用户 "
+  },
+  {
+   "id": "p21",
+   "source": "platform",
+   "query": "改进增量 过审 过判分件 下周实验 阻塞",
+   "expect": "下周实验",
+   "rank_in_own_source": 1,
+   "rank_in_all_sources": 1,
+   "top1_in_all": "platform:242481:1",
+   "top1_text": "[letter 242481] [OGE·compass 状态呈报] 2026-11-30 三段回函(增量 0 / 下周实验 A2A 只读试点 / 一个阻塞) From: compass to: platform · trace oge-status-demand-compass-2026-11-30-done  co"
+  }
+ ]
+}
