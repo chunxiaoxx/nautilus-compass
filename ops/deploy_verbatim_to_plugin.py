@@ -71,7 +71,7 @@ try:
     print((json.load(sys.stdin).get("prompt") or "")[:160].replace("\\n"," ").replace("\\r"," "))
 except Exception:
     pass' 2>/dev/null)
-    if [ -n "$VQ" ]; then
+    if [ "${#VQ}" -ge 8 ]; then                     # 泛泛的短提示("继续""好的")不查原文,照旧走卡片
         VH=$(timeout 20 "$PYTHON" "$PLUGIN_DIR/ops/verbatim_recall.py" "$VQ" --top 3 --days 90 --min-coverage 0.6 --source all 2>/dev/null | sed -n '3,$p')
         if [ -n "$VH" ]; then
             echo "[nautilus-compass-verbatim · 过去 90 天里说过的原话(带出处,打开核对)]"
