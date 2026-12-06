@@ -199,22 +199,28 @@ def format_hits(hits: list[dict], project: str, width: int = 600) -> str:
     return "\n".join(lines)
 
 
-_MAIL = None
+EXTRA_SOURCES = {
+    # key: (module name, file next to this one, how many cached items the reader reports)
+    "mail": ("compass_verbatim_mail", "verbatim_mail.py", lambda m: f"{len(m.all_turns())} messages from {len(m.tracked_threads())} threads"),
+    "github": ("compass_verbatim_github", "verbatim_github.py", lambda m: f"{len(m.all_turns())} entries from {len(m.tracked())} issues"),
+    "platform": ("compass_verbatim_platform", "verbatim_platform.py", lambda m: f"{len(m.all_turns())} letters"),
+}
+_EXTRA: dict = {}
 
 
-def _mail_module():
-    """ops/verbatim_mail.py next to this file: the original text of email threads, read from its local cache."""
-    global _MAIL
-    if _MAIL is None:
+def _extra_module(key: str):
+    """The cache reader of one extra source (mail, github, platform), loaded once. `all` means every source together."""
+    if key not in _EXTRA:
         import importlib.util as _ilu
-        spec = _ilu.spec_from_file_location("compass_verbatim_mail", Path(__file__).with_name("verbatim_mail.py"))
-        _MAIL = _ilu.module_from_spec(spec)
-        spec.loader.exec_module(_MAIL)
-    return _MAIL
+        name, filename, _ = EXTRA_SOURCES[key]
+        spec = _ilu.spec_from_file_location(name, Path(__file__).with_name(filename))
+        _EXTRA[key] = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(_EXTRA[key])
+    return _EXTRA[key]
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Recall over the original text of past sessions (transcript jsonl) and of email threads.")
+    parser = argparse.ArgumentParser(description="Recall over the original text of past sessions, email threads, issue threads and platform letters.")
     parser.add_argument("query")
     parser.add_argument("--project", default=None, help="project directory name under ~/.claude/projects (default: this folder)")
     parser.add_argument("--days", type=int, default=0, help="only turns from the last N days (0 = no limit)")
@@ -223,8 +229,8 @@ def main(argv=None) -> int:
     parser.add_argument("--top", type=int, default=5)
     parser.add_argument("--min-coverage", type=float, default=0.0,
                         help="only turns containing at least this share of the query's words (e.g. 0.6 for automatic injection)")
-    parser.add_argument("--source", choices=("sessions", "mail", "all"), default="sessions",
-                        help="sessions = transcript files (default); mail = cached original text of email threads (no network); all = both")
+    parser.add_argument("--source", choices=("sessions", "mail", "github", "platform", "all"), default="sessions",
+                        help="sessions = transcript files (default); mail / github / platform = local caches of the original text (no network); all = everything")
     parser.add_argument("--full", action="store_true", help="print whole turns instead of the first 600 characters")
     parser.add_argument("--rebuild", action="store_true", help="drop the cache and read every transcript again")
     args = parser.parse_args(argv)
@@ -242,15 +248,16 @@ def main(argv=None) -> int:
             return 2
         parts.append(f"{len(turns)} turns from {stats.get('files', 0)} transcripts "
                      f"(read: reused {stats.get('reused', 0)}, extended {stats.get('extended', 0)}, rebuilt {stats.get('rebuilt', 0)}, new {stats.get('new', 0)})")
-    if args.source in ("mail", "all"):
-        try:
-            mail = _mail_module()
-            mail_turns = mail.all_turns()
-        except (OSError, ValueError) as error:
-            print(f"mail cache could not be read: {error}", file=sys.stderr)
-            return 2
-        turns = turns + mail_turns
-        parts.append(f"mail: {len(mail_turns)} messages from {len(mail.tracked_threads())} threads")
+    for key in EXTRA_SOURCES:
+        if args.source in (key, "all"):
+            try:
+                module = _extra_module(key)
+                cached = module.all_turns()
+            except (OSError, ValueError) as error:
+                print(f"{key} cache could not be read: {error}", file=sys.stderr)
+                return 2
+            turns = turns + cached
+            parts.append(f"{key}: " + EXTRA_SOURCES[key][2](module))
     hits = search(turns, args.query, days=args.days, role=args.role, contains=args.contains, top=args.top,
                   min_coverage=args.min_coverage)
     print(f"verbatim recall · {project} · " + " · ".join(parts) + f" · {time.monotonic() - started:.1f}s · query: {args.query!r}")

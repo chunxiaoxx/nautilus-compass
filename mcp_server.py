@@ -1441,7 +1441,16 @@ def tool_proof_of_impact(args: dict) -> dict:
 
 
 _VERBATIM_MODULE = None
-_MAIL_MODULE = None
+_EXTRA_SOURCES = {
+    # key: (module name, file in ops/, one-line summary of what the cache holds)
+    "mail": ("compass_verbatim_mail", "verbatim_mail.py",
+             lambda m: f"mail: {len(m.all_turns())} messages from {len(m.tracked_threads())} threads"),
+    "github": ("compass_verbatim_github", "verbatim_github.py",
+               lambda m: f"github: {len(m.all_turns())} entries from {len(m.tracked())} issues"),
+    "platform": ("compass_verbatim_platform", "verbatim_platform.py",
+                 lambda m: f"platform: {len(m.all_turns())} letters"),
+}
+_SOURCE_MODULES: dict = {}
 
 
 def _load_ops(name: str, filename: str):
@@ -1464,24 +1473,25 @@ def _verbatim():
     return _VERBATIM_MODULE
 
 
-def _mail():
-    """ops/verbatim_mail.py — the original text of email threads, read from the local cache (loaded once)."""
-    global _MAIL_MODULE
-    if _MAIL_MODULE is None:
-        _MAIL_MODULE = _load_ops("compass_verbatim_mail", "verbatim_mail.py")
-    return _MAIL_MODULE
+def _source_module(key: str):
+    """The cache reader of one extra source (mail, github, platform), loaded once. Tests can pre-fill the dict."""
+    if key not in _SOURCE_MODULES:
+        name, filename, _ = _EXTRA_SOURCES[key]
+        _SOURCE_MODULES[key] = _load_ops(name, filename)
+    return _SOURCE_MODULES[key]
 
 
 def tool_verbatim_recall(args: dict) -> dict:
-    """原文召回:从会话的原始记录(transcript jsonl)与往来邮件的原文缓存里,找出当时说过的原话,
-    带出处(哪个文件、第几行、什么时间;邮件是线程与第几封)。会话只索引人说的话和助手自己说的话;
-    工具输出、工具调用、思考、钩子注入、API 报错都不进。邮件只读本机缓存,不发网络请求(缓存的刷新另有定时任务)。"""
+    """原文召回:从会话的原始记录(transcript jsonl)与三类原文缓存(往来邮件、GitHub 议题、平台函件)里,
+    找出当时说过的原话,带出处(会话是文件与行号、时间;邮件是线程与第几封;议题是条目序号;函件是编号)。
+    会话只索引人说的话和助手自己说的话;工具输出、工具调用、思考、钩子注入、API 报错都不进。
+    三类缓存只读本机,不发网络请求(缓存的刷新另有定时任务)。"""
     query = str(args.get("query") or "").strip()
     if not query:
         return _err("verbatim_recall needs a query")
     source = str(args.get("source") or "sessions").strip()
-    if source not in ("sessions", "mail", "all"):
-        return _err(f"source must be sessions, mail or all · got {source!r}")
+    if source != "all" and source != "sessions" and source not in _EXTRA_SOURCES:
+        return _err(f"source must be sessions, mail, github, platform or all · got {source!r}")
     project = str(args.get("project") or "").strip() or resolve_project(None)
     if not project:
         return _err("no project found · set NAUTILUS_COMPASS_PROJECT or pass project=")
@@ -1494,14 +1504,15 @@ def tool_verbatim_recall(args: dict) -> dict:
             return _err(f"verbatim index could not be built: {exc}")
         turns += session_turns
         parts.append(f"{len(session_turns)} turns from {stats.get('files', 0)} transcripts")
-    if source in ("mail", "all"):
-        try:
-            mail = _mail()
-            mail_turns, threads = mail.all_turns(), len(mail.tracked_threads())
-        except (OSError, ValueError) as exc:
-            return _err(f"mail cache could not be read: {exc}")
-        turns += mail_turns
-        parts.append(f"mail: {len(mail_turns)} messages from {threads} threads")
+    for key in _EXTRA_SOURCES:
+        if source in (key, "all"):
+            try:
+                module = _source_module(key)
+                cached = module.all_turns()
+            except (OSError, ValueError) as exc:
+                return _err(f"{key} cache could not be read: {exc}")
+            turns += cached
+            parts.append(_EXTRA_SOURCES[key][2](module))
     hits = _verbatim().search(turns, query, days=int(args.get("days") or 0), role=args.get("role") or None,
                               contains=args.get("contains") or None, top=int(args.get("top") or 5))
     header = f"verbatim_recall · {project} · " + " · ".join(parts)
@@ -1638,8 +1649,8 @@ TOOLS = {
                     "role": {"type": "string", "enum": ["user", "assistant"], "description": "Only the human's turns or only the assistant's"},
                     "contains": {"type": "string", "description": "The turn must contain this text"},
                     "top": {"type": "integer", "default": 5, "description": "How many hits to return"},
-                    "source": {"type": "string", "enum": ["sessions", "mail", "all"], "default": "sessions",
-                               "description": "sessions = transcript files; mail = cached original text of email threads (local cache, no network); all = both"},
+                    "source": {"type": "string", "enum": ["sessions", "mail", "github", "platform", "all"], "default": "sessions",
+                               "description": "sessions = transcript files; mail / github / platform = local caches of the original text of email threads, issue threads and platform letters (no network); all = everything"},
                 },
                 "required": ["query"],
             },

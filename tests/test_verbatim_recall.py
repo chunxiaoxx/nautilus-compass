@@ -145,7 +145,7 @@ def test_cli_can_search_the_mail_cache_too(tmp_path, monkeypatch, capsys):
     ]}, ensure_ascii=False), encoding="utf-8")
     (tmp_path / "mail" / "threads.json").write_text(json.dumps({"me": "me@example.com", "threads": ["t9"]}), encoding="utf-8")
     monkeypatch.setattr(mail, "CACHE_DIR", tmp_path / "mail")
-    monkeypatch.setattr(vr, "_MAIL", mail)
+    monkeypatch.setattr(vr, "_EXTRA", {"mail": mail})
     assert vr.main(["横评 修改稿", "--project", "proj", "--source", "mail"]) == 0
     out = capsys.readouterr().out
     assert "mail: 1 messages from 1 threads" in out and "gmail:t9:1" in out and "inbound" in out
