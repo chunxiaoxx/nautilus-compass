@@ -1,7 +1,7 @@
 """Deploy the verbatim recall to the plugin checkout that this machine's MCP server and hook actually run.
 
 Steps (all on this machine, all reversible):
-  1. copy ops/verbatim_recall.py from the repository into the plugin's ops/;
+  1. copy the verbatim_* modules from the repository into the plugin's ops/;
   2. add the `verbatim_recall` tool to the plugin's mcp_server.py (same three insertions as in the repository);
   3. add the verbatim step to the plugin's hook.sh right after the semantic recall.
 Backups: <file>.bak-20261206-verbatim next to each file the first time it changes. Prints what it did; safe to re-run
@@ -16,7 +16,7 @@ repo, plugin = Path(sys.argv[1]), Path(sys.argv[2])
 STAMP = "20261206-verbatim"
 
 # 1. the module itself
-for name in ("verbatim_recall.py", "verbatim_mail.py"):
+for name in ("verbatim_recall.py", "verbatim_mail.py", "verbatim_github.py", "verbatim_platform.py"):
     target = plugin / "ops" / name
     if target.exists() and target.read_bytes() == (repo / "ops" / name).read_bytes():
         print(f"ops/{name}: already identical")
@@ -57,7 +57,7 @@ else:
     assert hook_text.count(anchor) == 1, "hook.sh shape changed; not patching"
     step = anchor + '''
 # ---- L3b: 原文召回(2026-12-06)· 用户定调:compass 是原文存储、用到时召回,不靠记忆碎片 ----
-# 从会话原始记录(transcript jsonl)与往来邮件的原文缓存里找出说过的原话,带出处。只收覆盖率≥0.6 的命中,免得长提示只沾一个常用词就注入。
+# 从会话原始记录与三类原文缓存(邮件、GitHub 议题、平台函件)里找出说过的原话,带出处。只收覆盖率≥0.6 的命中,免得长提示只沾一个常用词就注入。
 # 词法检索、不吃模型、不吃 daemon;20 秒兜底。上面 L3 超时与否都照跑。
 if [ -f "$PLUGIN_DIR/ops/verbatim_recall.py" ] && [ -n "${INPUT:-}" ]; then
     VQ=$(printf '%s' "$INPUT" | "$PYTHON" -c 'import json,sys
