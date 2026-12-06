@@ -75,6 +75,10 @@ def test_search_finds_the_original_words_and_ranks_by_coverage(tmp_path):
     assert {h["text"] for h in hits[:2]} == {"实测:Code80 的 opus 上游拒绝并发。", "顺便查一下并发的读数"}
     for hit in hits:
         assert hit["src"] == "a.jsonl" and isinstance(hit["line"], int) and hit["score"] > 0
+    assert hits[0]["coverage"] == 1.0                                   # it says both Code80 and 并发
+    # a long prompt that shares one common word with a turn is not a hit for automatic injection
+    assert vr.search(turns, "compass 长期记忆应该真正发挥出作用 推进", days=3650, min_coverage=0.6) == []
+    assert len(vr.search(turns, "Code80 并发", days=3650, min_coverage=0.6)) == 2
 
 
 def test_search_filters_by_role_date_and_substring(tmp_path):

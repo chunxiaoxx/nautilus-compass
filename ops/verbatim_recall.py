@@ -153,8 +153,10 @@ def tokenize(text: str) -> list[str]:
 
 
 def search(turns: list[dict], query: str, days: int = 0, role: str | None = None, contains: str | None = None,
-           top: int = 5, now: float | None = None) -> list[dict]:
-    """BM25 over the turns' own words, weighted towards turns that cover more of the query."""
+           top: int = 5, now: float | None = None, min_coverage: float = 0.0) -> list[dict]:
+    """BM25 over the turns' own words, weighted towards turns that cover more of the query. Each hit also
+    carries `coverage` (the share of the query's words it contains); a minimum coverage keeps out turns that
+    merely share one common word with a long prompt."""
     moment = time.time() if now is None else now
     cutoff = 0 if not days or days < 0 else moment - days * 86400
     candidates = [turn for turn in turns
@@ -180,8 +182,10 @@ def search(turns: list[dict], query: str, days: int = 0, role: str | None = None
         for word in matched:
             inverse = math.log(1 + (total - frequency[word] + 0.5) / (frequency[word] + 0.5))
             score += inverse * counts[word] * (K1 + 1) / (counts[word] + K1 * (1 - B + B * length / average))
-        score *= 0.25 + 0.75 * len(matched) / len(wanted)
-        hits.append(dict(turn, score=round(score, 4)))
+        coverage = len(matched) / len(wanted)
+        score *= 0.25 + 0.75 * coverage
+        if coverage >= min_coverage:
+            hits.append(dict(turn, score=round(score, 4), coverage=round(coverage, 3)))
     hits.sort(key=lambda hit: (-hit["score"], -_epoch(hit["ts"]), hit["src"], hit["line"]))   # equal score: the newer remark first
     return hits[:top]
 
@@ -190,7 +194,7 @@ def format_hits(hits: list[dict], project: str, width: int = 600) -> str:
     lines = []
     for hit in hits:
         text = hit["text"] if width <= 0 else hit["text"][:width] + ("…" if len(hit["text"]) > width else "")
-        lines.append(f"[{hit['ts'][:19]}Z] {hit['role']} · {project}/{hit['src']}:{hit['line']} · score {hit['score']:.2f}")
+        lines.append(f"[{hit['ts'][:19]}Z] {hit['role']} · {project}/{hit['src']}:{hit['line']} · score {hit['score']:.2f} · coverage {hit.get('coverage', 1):.2f}")
         lines.append(text)
     return "\n".join(lines)
 
@@ -203,6 +207,8 @@ def main(argv=None) -> int:
     parser.add_argument("--role", choices=("user", "assistant"), default=None)
     parser.add_argument("--contains", default=None, help="the turn must contain this text")
     parser.add_argument("--top", type=int, default=5)
+    parser.add_argument("--min-coverage", type=float, default=0.0,
+                        help="only turns containing at least this share of the query's words (e.g. 0.6 for automatic injection)")
     parser.add_argument("--full", action="store_true", help="print whole turns instead of the first 600 characters")
     parser.add_argument("--rebuild", action="store_true", help="drop the cache and read every transcript again")
     args = parser.parse_args(argv)
@@ -216,7 +222,8 @@ def main(argv=None) -> int:
     except OSError as error:
         print(f"index could not be built: {error}", file=sys.stderr)
         return 2
-    hits = search(turns, args.query, days=args.days, role=args.role, contains=args.contains, top=args.top)
+    hits = search(turns, args.query, days=args.days, role=args.role, contains=args.contains, top=args.top,
+                  min_coverage=args.min_coverage)
     print(f"verbatim recall · {project} · {len(turns)} turns from {stats.get('files', 0)} transcripts "
           f"(read: reused {stats.get('reused', 0)}, extended {stats.get('extended', 0)}, rebuilt {stats.get('rebuilt', 0)}, new {stats.get('new', 0)}) "
           f"in {time.monotonic() - started:.1f}s · query: {args.query!r}")
