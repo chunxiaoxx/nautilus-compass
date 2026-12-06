@@ -90,8 +90,16 @@ def extract_turns(path: Path, start: int = 0, first_line: int = 1) -> tuple[list
 
 
 def project_name_for(path: Path) -> str:
-    """The directory name Claude Code uses for a project folder: separators and the drive colon become dashes."""
-    return re.sub(r"[^A-Za-z0-9]", "-", str(path.resolve()))
+    """The directory name Claude Code uses for a project folder: separators and the drive colon become dashes.
+    A worktree under <repo>/.claude/worktrees/<name> counts as the repository: the session's transcripts are filed
+    under the repository, so a hook that stands in the worktree must look there, not in an empty worktree project."""
+    resolved = path.resolve()
+    parts = resolved.parts
+    for number, part in enumerate(parts):
+        if part == "worktrees" and number and parts[number - 1] == ".claude":
+            resolved = Path(*parts[:number - 1])
+            break
+    return re.sub(r"[^A-Za-z0-9]", "-", str(resolved))
 
 
 def _epoch(ts: str) -> int:

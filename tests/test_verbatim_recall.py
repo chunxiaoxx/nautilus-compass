@@ -133,6 +133,15 @@ def test_tokenizer_keeps_identifiers_and_handles_chinese():
     assert {"code80", "a2a", "x402", "198", "r26", "渠", "道", "渠道", "更", "换", "更换"} <= set(tokens)
 
 
+def test_a_worktree_of_a_repository_belongs_to_the_repositorys_own_project(tmp_path):
+    repo = tmp_path / "proj"
+    plain = vr.project_name_for(repo)
+    assert vr.project_name_for(repo / ".claude" / "worktrees" / "some-name") == plain
+    assert vr.project_name_for(repo / ".claude" / "worktrees" / "some-name" / "ops") == plain
+    elsewhere = tmp_path / "worktrees" / "x"                 # a folder merely called "worktrees" is a project of its own
+    assert vr.project_name_for(elsewhere) == vr.project_name_for(tmp_path / "worktrees" / "x") != plain
+
+
 def test_cli_can_search_the_mail_cache_too(tmp_path, monkeypatch, capsys):
     spec = importlib.util.spec_from_file_location("verbatim_mail_for_cli", REPO / "ops" / "verbatim_mail.py")
     mail = importlib.util.module_from_spec(spec)
