@@ -188,6 +188,7 @@ def test_a_daemon_that_does_not_answer_skips_the_cards_but_not_the_original_text
     sandbox.build(sandbox.port)                     # nothing listens on that port
     done, made = sandbox.run(hit=False)             # original text ran first and found nothing
     assert "daemon 未就绪" in done.stdout and made == ["verbatim"] and not sandbox.state.exists()
+    assert done.returncode == 0 and outcomes(sandbox.plugin) == []        # the cards were never reached: nothing logged
     done, made = sandbox.run(hit=True)              # with a hit the daemon is not even asked
     assert "nautilus-compass-verbatim" in done.stdout and "daemon" not in done.stdout and made == ["verbatim"]
 

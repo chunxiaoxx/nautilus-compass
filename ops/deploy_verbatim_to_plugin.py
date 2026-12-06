@@ -36,8 +36,7 @@ L1_EXIT_OLD = '''                echo "[nautilus-compass-recall 节流窗内·�
 L1_EXIT_NEW = '''                echo "[nautilus-compass-recall 卡片召回在节流窗内·设计如此非故障 · window ${THROTTLE_MIN}min · ${REMAIN}s remain;原文召回照常]"
                 CARDS_SKIP=1
 '''
-L2_EXIT_OLD = "    disown 2>/dev/null\n    exit 0\nfi\n"
-L2_EXIT_NEW = "    disown 2>/dev/null\nfi\n"              # no exit: PING_OK stays 0 and the cards are not asked
+L2_EXIT_OLD = "    disown 2>/dev/null\n    exit 0\nfi\n"     # the probe's own exit, kept: it now comes after the original-text recall
 CARDS_TIMEOUT_OLD = '''rc=$?
 if [ "$rc" -eq 124 ]; then
     echo "[nautilus-compass-recall 慢路径超时${_L3_TIMEOUT}s,本轮跳过注入;daemon 后台 re-embed 完成后下轮恢复]"
@@ -77,18 +76,19 @@ except Exception:
 fi
 '''
 PROBE_IF = 'if [ -z "${VH:-}" ] && [ -z "${CARDS_SKIP:-}" ]; then\n'
-CARDS_IF = 'if [ "$PING_OK" = "1" ] && [ -z "${VH:-}" ] && [ -z "${CARDS_SKIP:-}" ]; then\n'
+CARDS_IF = 'if [ -z "${VH:-}" ] && [ -z "${CARDS_SKIP:-}" ]; then\n'      # reached only past the probe, so the daemon answered
 HEADER_NOTES = (
     ("#   L1 窗内(纯内建,零进程,<0.1s): echo 节流标记 exit",
      "#   L1 窗内(纯内建,零进程,<0.1s): echo 节流标记,只跳过卡片召回(原文召回照常)"),
     ("#   L2 窗外: daemon ping 探活(python -c 2s) 不通→提示退出 / 通→ python recall",
-     "#   L2 窗外: daemon ping 探活(python -c 2s) 不通→提示并跳过卡片 / 通→ python recall"),
+     "#   L2 窗外: daemon ping 探活(python -c 2s) 不通→提示退出(原文召回此时已经做完) / 通→ python recall"),
 )
 
 
 def rebuild_hook(old: str) -> str:
     """The hook as it should be, built from the hook as it was before (window check, daemon probe, card recall).
-    Raises ValueError, writing nothing, when the old hook does not have the expected shape."""
+    The daemon probe keeps its exit: it now runs after the original-text recall, so exiting there no longer
+    costs anything. Raises ValueError, writing nothing, when the old hook does not have the expected shape."""
     start_l2, start_l3 = old.index(L2_HEAD), old.index(L3_HEAD)
     end_l3 = old.rindex("\nexit 0")
     head, probe, cards = old[:start_l2], old[start_l2:start_l3], old[start_l3:end_l3]
@@ -99,9 +99,8 @@ def rebuild_hook(old: str) -> str:
     head = head.replace(L1_EXIT_OLD, L1_EXIT_NEW, 1).replace(L1_MARK, 'CARDS_SKIP=""\n\n' + L1_MARK, 1)
     for before, after in HEADER_NOTES:                # the file's own table of contents, kept truthful
         head = head.replace(before, after, 1)
-    probe = probe.rstrip("\n").replace(L2_EXIT_OLD, L2_EXIT_NEW, 1)
     cards = cards.replace(CARDS_TIMEOUT_OLD, CARDS_TIMEOUT_NEW, 1).replace(L3_HEAD, L3_HEAD_NEW, 1)
-    return head + VERBATIM_BLOCK + "\n" + PROBE_IF + probe + "\nfi\n\n" + CARDS_IF + cards + "\nfi\n\nexit 0\n"
+    return head + VERBATIM_BLOCK + "\n" + PROBE_IF + probe.rstrip("\n") + "\nfi\n\n" + CARDS_IF + cards + "\nfi\n\nexit 0\n"
 
 
 def deploy_hook(plugin: Path) -> str:
