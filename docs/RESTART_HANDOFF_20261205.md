@@ -11,6 +11,7 @@
 5. **云端嵌入服务今天两次风暴。** 两段各十几分钟里条目缓存被逐出 17,432 次,嵌入时间两次被同一个项目占满,4 个客户端断开。和 R2 是同一类问题,量更大。
 6. **(12/6 凌晨补)Code80 的 Claude 名字、GPT 名字与 grok-4.3 像是同一个后端配了人设;它的 Gemini 4 Argon 与 Grok 4.7 像真货。** 验真方把 Claude、GPT 的三个名字归到同一个别的型号;查了中转站(干净)并直连 Code80:多出来的提示是 Code80 加的,三个 Claude 名字的分词计数与 GPT 名字只差一个常数。随后补跑的 Gemini、Grok 四次验真全对:两次透传判一致(Gemini、Grok 4.7 各是另一套分词器),两次换小判不符。详见第九节、`docs/evidence/verify_lab_3v_20261206/relay_probes.md` 与 `docs/evidence/verify_lab_gg_20261206/`。A2A 的"与参考摘要比对"已在 12/7 前上线。
 7. **(12/6 晚补)常驻的东西有登记表了,审计席每天逐行验活;原文召回的五类来源全部上线,钩子改成原文优先。** `ops/service_registry.json` 十二行(什么东西、怎么证明它活着、谁负责、失败算红还是黄),今晚实跑 10 绿 2 黄(黄的两行是已知:插件里的守护程序与仓库不同版、Mac 关机)。审计席的云端探针改成直连,Mac 关机期间 soul 与 PR 机审器两项重新有读数。仓库文档这一类原文原先固定读插件里那份落后的镜像,现在读当前所在的检出。详见十之五、十之六。
+8. **(12/6 深夜补)平台欠债做了一轮。** Dockerfile 重写并在云机实际构建、握手;MCP 注册表发到 3.3.2 并改成随版本自动发;版本同步检查从五处加到十处。路上查出一处已发布的缺陷:`daemon` 那一组依赖装不上,主分支已修,要发 3.3.3 补丁才对用户生效。npm 发布要你本机登录。12/5 记的两条(注册表停在 1.6.1、落地页写 2.0.19)是我记错的,已更正。详见十之八。
 
 ## 二、现场读数
 
@@ -97,7 +98,7 @@
 
 **小件**
 
-12. **Glama 构建失败与平台欠债(用户 12/5:做)。** 12/2 21:12 Glama 来信说 nautilus-compass 的构建失败。静态诊断[实测]:仓库的 `Dockerfile`(5 月版)只拷贝顶层 `*.py` 与 `sdk/`、`tests/`、`tools/`,而 `pyproject.toml` 把包映射到 `middleware/`、`storage/`、`proof/`、`drift/`、`recall_pkg/`、`skills_pkg/`、`judges/`、`assay/`、`mcp_durable/`、`metamemory/`、`gep/` 这些目录,构建时缺目录,`pip install -e .` 会失败;它的启动命令跑的是 HTTP 接口,不是 MCP。另:`server.json`(MCP 注册表)写的版本还是 3.1.1 与 3.0.1,现在是 3.3.2。修法:让 Dockerfile 拷全这些目录(或按 `.dockerignore` 整仓拷贝),启动命令改成 `compass-mcp`,在云端用 docker 实际构建并握手(云端有 docker 29.2),再更新 `server.json`;没有实际构建验证之前不推。其余平台欠债逐项核现状后处理:Smithery(配置文件已有)、mcp.so、PulseMCP、Anthropic MCP Discord showcase、awesome 列表 PR、olud.ai 目录页、MCP 注册表发布;底单在 `docs/marketing/mcp_directory_submissions.md`。
+12. **Glama 构建失败与平台欠债(用户 12/5:做;12/6 晚做了一轮,经过与读数见十之八)。** 已做:Dockerfile 重写并在云机实际构建、握手;MCP 注册表发到 3.3.2 并改成随版本自动发;版本同步检查从五处加到十处;npm 包装包在仓库里备好 3.3.2。还剩:(a) **npm 发布**要本机 `npm login`(我没有 npm 凭据),线上仍是 1.6.2;(b) **Glama 那边的重建**——主分支已有新 Dockerfile,他们何时重建、构建状态要登录才看得到,12/2 的来信还没有回;(c) **已发布的 3.3.2 里 `daemon` 这一组依赖装不上**(rank-bm25 下限写错),主分支已改,要发一个 3.3.3 补丁才对 pip 用户生效,等用户点头;(d) 落地页上几条对外数字与定价文案要不要改,等用户定;(e) 四个目录(Smithery、mcp.so、PulseMCP、olud.ai)的现状 12/6 晚没核成——公开地址猜不对或被 Cloudflare 拦;awesome 列表的四个 PR 都还开着,最早的一个从 5 月等到现在。底单在 `docs/marketing/mcp_directory_submissions.md`。
 13. Explicit Edit 12/7 跟进。
 
 ## 六、只有用户能定的
@@ -295,3 +296,27 @@
 - **验证**:`tests/test_deploy_verbatim_hook.py` 用替身交给 bash 实跑八项(命中不问卡片、窗内原文照常、无命中问卡片并留戳与结果、超时后一分钟、守护进程不应答、重复部署不变、漂移了重建、形状不对不动手);线上部署后手工跑了三种情形[实测 21:09]:命中(第一条是 `repo:docs/soul/NEXT_VERSION_REQUIREMENTS_20261130.md:178`)、窗内(节流提示与原文注入同时出现)、无命中(真调了一次卡片召回,6.5 秒,结果行 `rc:0` 入档)。
 - **部署脚本的三处改动**:`ops/deploy_verbatim_to_plugin.py` 改成可导入的函数;钩子每次都从备份 `hook.sh.bak-20261206-verbatim` 重建再与磁盘比对;形状不对(锚点不是恰好一处)就报错不写。中途抓到两次"代码与实物不一致":一次是先去尾再替换、锚点对不上,替换没发生而计数检查通过了;一次是脚本见"带着结果留痕"就报"已是当前版",其实模板已改——都是靠对照实物发现的,不是靠脚本自报。
 - **回函** 243148:采用,节拍改成超时后一分钟;243121 已标记。
+
+### 十之八、平台欠债:Docker、注册表、npm、落地页(12/6 晚 21:25–23:20,用户选"先做平台欠债")
+
+**先更正两条我 12/5 记错的**(都是只看了一眼就下了结论):
+- **MCP 注册表不是停在 1.6.1。** 线上当时最新是 3.2.0(9/17 发布,带托管端点与 PyPI 包两条);1.6.1 只是搜索结果里排在最前面的旧版本。仓库里有两份清单:根目录 `server.json`(3.1.1,从没发出去过)和 `.registry/server.json`(3.2.0,9/17 发的就是它)。
+- **落地页的"2.0.19"不是 compass 的版本。** 那是对比表里 mem0 的版本号("vs mem0 2.0.19");落地页根本不写 compass 自己的版本号,这一项不用改。
+
+**做了的**
+
+- **Dockerfile 重写,并在云机实际构建、握手**(提交 8dd8411c、72cbd827、107c3562;证据 `docs/evidence/docker_build_verify_20261206/`)。5 月版只拷顶层 `*.py` 与三个目录,pyproject 映射的 11 个包目录不在构建上下文里,装不上。现在是两段构建:builder 里建 venv、先装 CPU 版 torch(否则拖进几个 GB 的 CUDA 库)、再可编辑安装 `.[http,daemon,e2ee]`;runtime 非 root,默认命令 `compass-mcp`(stdio),自托管用 compose 覆盖命令跑 HTTP 接口或守护进程。`.dockerignore` 把用不到的约 600 MB 挡在外面,镜像里 `/app` 只有 7 MB。实测:镜像 2.24 GB;`initialize` 回 `{"name":"nautilus-compass","version":"3.3.2"}`,`tools/list` 18 个工具;compose 里 `compass-api` 的启动命令起来后 `/healthz` 回 200。`Dockerfile`、`.dockerignore`、`docker-compose.yml` 固定为 LF(仓里那份 `.dockerignore` 之前是 CRLF,每行多一个回车,模式对不上)。
+- **第一次构建就倒在一处已发布的缺陷上**:`daemon` 这一组依赖写了 `rank-bm25>=0.2.6`,PyPI 上只有到 0.2.2——`pip install nautilus-compass[daemon]` 自 11/30 起装不上;当天的干净环境验证只装了基础依赖,没有逐组装附加依赖。主分支改成 `>=0.2.2`(提交 0e7d9d77),并加了 `tests/test_extras_resolvable.py`:对着 PyPI 逐组核每一道版本下限(连不上时跳过并写明)。**已发布的 3.3.2 元数据里还是旧下限**,要发 3.3.3 补丁才对 pip 用户生效——等用户点头。
+- **MCP 注册表发到 3.3.2**(12/6 22:53;发完回读注册表接口确认:`isLatest: true`,包 `nautilus-compass 3.3.2`,托管端点在,描述 89 字)。此前仓库那份清单描述 230 字,超注册表 100 字上限,也缺托管端点那一条——现在对齐线上已发布的结构。新增 `.github/workflows/publish-mcp-registry.yml`:PyPI 发布成功后接着发注册表,也可手动触发;身份用 Actions 自己的 OIDC 令牌,仓库不存密钥;标签上的版本号与清单不一致就停;发布工具下载后先验 Sigstore 签名。CI 加一项:每次推送都用官方工具校验清单。第二份清单 `.registry/server.json` 删掉(提交 9ee07e9c),免得谁照旧的那份再发一次把最新版本退回 3.2.0。
+- **版本同步检查从五处加到十处**(`tests/test_version_sync.py`):加上注册表清单的两处、npm 包装包、Dockerfile 标签、两个 HTTP 接口模块自报的版本——`/healthz` 一直自报 1.0.1,是镜像里实测时看见的。源码已改(提交 6569ca01);云上那份要等副本收敛部署后才变。
+- **npm 包装包**:`npm/package.json` 补到 3.3.2;`npm pack --dry-run` 4 个文件 4.2 kB,`node bin/cli.js --selftest` 通过。**发布没做**:本机没有登录,我没有 npm 凭据。线上仍是 1.6.2(5 月)。
+- README 里写死的两处 PyPI 版本号(停在 3.3.0)去掉,改用页顶的版本徽章。
+
+**核过、但今晚动不了的**
+
+- Glama:页面在(`glama.ai/mcp/servers/@chunxiaoxx/nautilus-compass`),构建状态要登录才看得到。12/2 来信说的构建失败,主分支现在已能构建;对方何时重建、要不要回信,待定。
+- awesome 列表 PR[实测 23:14]:punkpeye/awesome-mcp-servers#14065(9/9 提)、XiaomingX/awesome-ai-memory#19、clawdbot-ai/awesome-openclaw-skills-zh#43(9/14)、e2b-dev/awesome-ai-agents#923(5/10)都还开着;更早的 punkpeye#6140 在 7/25 被关。ai-boost/awesome-harness-engineering#321 已并入。
+- Smithery、mcp.so、PulseMCP、olud.ai:我猜的公开地址是 404 或被 Cloudflare 拦(403),现状没核成,不下结论。
+- **落地页内容**(等用户定,我不改对外数字与定价):页面上"NACRE 判分模型 v1 · 88.5% 三态"链到的模型卡最后修改于 10/7,早于 10/19 的"自举线底层无效"定谳;"L2 深度报告 $199"与 10/3 定的"判读永久免费、装订收费、SKU1 废除"是否一致,我不确定。
+
+**云机留下的**:构建缓存 4.23 GB(可回收,没动);验证镜像与构建目录已删,磁盘余 19 G(动手前 23 G)。

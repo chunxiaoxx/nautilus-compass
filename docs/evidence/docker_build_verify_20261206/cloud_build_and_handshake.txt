@@ -1,0 +1,13 @@
+commit: 107c3562d073a3496afde1736cd6ee5587967a1f
+image: nautilus-compass:verify-20261206 2.24GB a80e5a344c8e
+
+--- 第一次构建失败的原因(取自 build-attempt1.log;同一条错误在日志里出现两遍)
+#11 77.35 ERROR: Could not find a version that satisfies the requirement rank-bm25>=0.2.6 (from nautilus-compass[daemon,e2ee,http]) (from versions: 0.1, 0.2, 0.2.1, 0.2.2)
+#11 77.35 ERROR: No matching distribution found for rank-bm25>=0.2.6 (from nautilus-compass[daemon,e2ee,http])
+
+--- 第二次构建(中止,克隆没更新到修好的提交):日志 84 行,未保存
+
+--- 握手输出(第三次构建的镜像;docker run -i --rm <镜像> < handshake.jsonl)
+{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "resources": {}, "logging": {}}, "serverInfo": {"name": "nautilus-compass", "version": "3.3.2"}}}
+{"jsonrpc": "2.0", "id": 2, "result": {"tools": [{"name": "ingest_obs", "description": "v0.9 · Write one observation to the user's cross-agent memory. Use after a discrete task/decision/discovery. Includes drift self-audit (claude-mem can't do this).", "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "8-15 char title · Chinese OK"}, "description": {"type
+(上一行是 tools/list 应答的前 400 字;当时解析出 18 个工具:ingest_obs, drift_history, session_search, profile, recall, thread_recall, verbatim_recall, drift_check, feedback_log, long_task, submit_platform_task, ingest_platform_task_result, governance_dispatch, governance_audit, governance_lock_check, governance_plan, proof_of_impact, add_worker)

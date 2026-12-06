@@ -21,15 +21,13 @@
 
 | 位置 | 当前读数 | 发布前动作 |
 | --- | --- | --- |
-| `pyproject.toml` | 3.3.0 | 对齐到候选版本 |
-| `package.json` | 3.3.0 | 对齐到候选版本 |
-| `.claude-plugin/plugin.json` | 3.3.0 | 对齐到候选版本 |
-| `.registry/server.json` | 3.2.0 | 对齐并确认 registry 包坐标 |
-| `server.json` | 3.1.1 | 对齐并核对 transport 与 tools 描述 |
-| git latest tag | v3.3.0 | RC 前创建 `v3.4.0-rc1` |
-| 当前 Compass 分支 | 本地领先 origin，工作树有运行时状态文件 | 发布前建立干净 release worktree |
+| `pyproject.toml` | 3.3.2 | 对齐到候选版本 |
+| `package.json` | 3.3.2 | 对齐到候选版本 |
+| `.claude-plugin/plugin.json` | 3.3.2 | 对齐到候选版本 |
+| `server.json`(根目录,唯一的注册表清单) | 3.3.2,2026-12-06 已发布为注册表最新版 | 随版本标签自动发布,见 R4 |
+| git latest tag | v3.3.2 | RC 前创建 `v3.4.0-rc1` |
 
-版本元数据存在漂移。完成统一前不发布。
+版本元数据曾四处漂移。2026-12-06 起 `tests/test_version_sync.py` 把十处锁在一起:上述四处之外,还有 `nautilus_compass.__version__`、`mcp_server.SERVER_VERSION`、`server.json` 里的两处、`npm/package.json`、`Dockerfile` 的版本标签、两个 HTTP 接口模块自报的版本。第二份清单 `.registry/server.json`(9/17 发布 3.2.0 时用的,停在 3.2.0)同日删除。
 
 ## 发布范围
 
@@ -120,6 +118,14 @@
 - 生成 GitHub release draft。
 - 生成 MCP registry 更新草稿。
 - 逐项核对 PyPI、GitHub、MCP registry、README 和 plugin metadata。
+
+2026-12-06 补(平台欠债清点后的做法,补丁发版同样适用):
+
+- **MCP 注册表自动发**:标签推上去、PyPI 发布成功后,`.github/workflows/publish-mcp-registry.yml` 接着发注册表;它要求标签上的版本号与 `server.json` 的一致。从旧标签拉补丁分支时,要把 `server.json` 一并带过去,否则这一步会停。平时每次推送,CI 都用官方工具校验一遍 `server.json`。
+- **依赖逐组核**:`tests/test_extras_resolvable.py` 对着 PyPI 核每一组依赖的版本下限。3.3.2 已发布的元数据里 `daemon` 这一组写着 `rank-bm25>=0.2.6`,PyPI 上没有这个版本,这一组装不上;主分支已改成 `>=0.2.2`,要等下一个补丁版本才对 pip 用户生效。
+- **npm 包装包**(`nautilus-compass-mcp`):版本号与 pyproject 锁在一起;发布要在本机 `npm login` 之后手工发(`npm/PUBLISH.md`)。线上 2026-12-06 时仍是 1.6.2。
+- **Docker**:`Dockerfile` 2026-12-06 重写并在云机实际构建、握手过(`docs/evidence/docker_build_verify_20261206/`)。改了包目录或依赖组之后要重新构建一次。
+- **落地页**:页面不写 compass 自己的版本号;上面的对外数字与定价文案发版前由用户过目。
 
 ## 发布门槛
 
