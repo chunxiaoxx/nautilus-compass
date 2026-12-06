@@ -6,6 +6,7 @@ clients about what they're talking to. This guards the five sites against drift.
 
 2026-11-30:从三处扩到五处。nautilus_compass.__version__ 此前停在 2.3.0 一直没人发现——
 它不在任何同步检查里。
+2026-12-06:再加三处包外的面——MCP 注册表的 server.json、npm 包装包、Dockerfile 标签。
 """
 from __future__ import annotations
 
@@ -59,3 +60,27 @@ def test_all_version_strings_match():
 def test_server_info_reflects_version():
     info = {"name": mcp_server.SERVER_NAME, "version": mcp_server.SERVER_VERSION}
     assert info["version"] == _read_pyproject_version()
+
+
+def _read_registry_versions() -> tuple[str, str]:
+    data = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    return data["version"], data["packages"][0]["version"]
+
+
+def _read_npm_wrapper_version() -> str:
+    return json.loads((ROOT / "npm" / "package.json").read_text(encoding="utf-8"))["version"]
+
+
+def _read_docker_label_version() -> str:
+    m = re.search(r'org\.opencontainers\.image\.version="([^"]+)"', (ROOT / "Dockerfile").read_text(encoding="utf-8"))
+    assert m, "Dockerfile carries no org.opencontainers.image.version label"
+    return m.group(1)
+
+
+def test_the_surfaces_outside_the_package_carry_the_same_version():
+    """2026-12-06:MCP 注册表用的 server.json、npm 包装包、Dockerfile 标签此前都不在同步检查里——
+    各改了一半,发版时没人发现,对外面停在了旧版本。"""
+    py = _read_pyproject_version()
+    assert _read_registry_versions() == (py, py)
+    assert _read_npm_wrapper_version() == py
+    assert _read_docker_label_version() == py

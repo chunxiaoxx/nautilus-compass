@@ -39,3 +39,30 @@ backups/
 .idea
 *.swp
 *.swo
+
+# 2026-12-06 · not needed inside the image. The checkout is 626 MB; these are ~600 MB of it
+# (question packages, run outputs, papers). pyproject.toml maps the package to the top-level *.py files
+# and eleven directories next to them, so everything else can stay out.
+vtf
+runtime
+docs
+tests
+paper
+outputs
+landing
+examples
+benchmark_release
+Computing
+dist
+build
+*.pdf
+uv.lock
+.claude
+cursor-extension
+# ops/: only its top-level modules, notes and scripts are loaded at runtime; ops/ali30q and friends are question packages
+ops/*
+!ops/*.py
+!ops/*.json
+!ops/*.md
+!ops/*.sh
+!ops/*.ps1
