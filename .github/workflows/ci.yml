@@ -150,8 +150,10 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - run: pip install -e .
+      - run: pip install -e . pytest
       - run: cd npm && node bin/cli.js --selftest
+      # 2026-12-06:Smithery 的启动配置要用 node 跑它的命令函数,逐项对着服务端源码核(此前传了服务端没有的 --project)
+      - run: pytest tests/test_smithery_config.py -q
 
   v09-cursor-extension:
     name: v0.9 Cursor extension build

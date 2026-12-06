@@ -1,4 +1,8 @@
 # Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+#
+# 2026-12-06 修正:9 月版写的是 `compass-mcp --project <目录>` 加环境变量 COMPASS_HOSTED_URL。
+# 服务端没有 --project 这个参数(带上就退出码 2),也从不读 COMPASS_HOSTED_URL——填了项目的人拿到的是一个起不来的服务。
+# 现在只留服务端认得的东西;tests/test_smithery_config.py 把这份文件放到 node 里跑一遍,逐项对着服务端源码核。
 
 startCommand:
   type: stdio
@@ -6,26 +10,19 @@ startCommand:
     # JSON Schema defining the configuration options for the MCP server.
     type: object
     properties:
-      project_dir:
+      project:
         type: string
-        title: Project directory
+        title: Project (optional)
         description: >-
-          Directory whose memory space this server instance owns. Sessions are
-          stored verbatim as markdown + local BGE-m3 embeddings (zero LLM calls
-          at write time). Defaults to the current working directory.
-      hosted_url:
-        type: string
-        title: Hosted endpoint (optional)
-        description: >-
-          If set, the server proxies to the hosted instance
-          (https://compass.nautilus.social/mcp/) instead of running the local
-          daemon. Leave empty for fully-local operation.
+          Name of the project memory space this server instance reads and
+          writes — a directory name under ~/.claude/projects. Leave empty and
+          the server picks the most recently changed project.
     required: []
   commandFunction:
     # Produces the CLI command to start the MCP server.
     |-
     (config) => ({
       command: 'compass-mcp',
-      args: config.project_dir ? ['--project', config.project_dir] : [],
-      env: config.hosted_url ? { COMPASS_HOSTED_URL: config.hosted_url } : {}
+      args: [],
+      env: config.project ? { NAUTILUS_COMPASS_PROJECT: config.project } : {}
     })
