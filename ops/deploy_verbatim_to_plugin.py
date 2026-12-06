@@ -16,12 +16,13 @@ repo, plugin = Path(sys.argv[1]), Path(sys.argv[2])
 STAMP = "20261206-verbatim"
 
 # 1. the module itself
-target = plugin / "ops" / "verbatim_recall.py"
-if target.exists() and target.read_bytes() == (repo / "ops" / "verbatim_recall.py").read_bytes():
-    print("ops/verbatim_recall.py: already identical")
-else:
-    shutil.copy2(repo / "ops" / "verbatim_recall.py", target)
-    print("ops/verbatim_recall.py: copied")
+for name in ("verbatim_recall.py", "verbatim_mail.py"):
+    target = plugin / "ops" / name
+    if target.exists() and target.read_bytes() == (repo / "ops" / name).read_bytes():
+        print(f"ops/{name}: already identical")
+    else:
+        shutil.copy2(repo / "ops" / name, target)
+        print(f"ops/{name}: copied")
 
 # 2. the tool in the plugin's mcp_server.py
 server = plugin / "mcp_server.py"
@@ -56,7 +57,7 @@ else:
     assert hook_text.count(anchor) == 1, "hook.sh shape changed; not patching"
     step = anchor + '''
 # ---- L3b: 原文召回(2026-12-06)· 用户定调:compass 是原文存储、用到时召回,不靠记忆碎片 ----
-# 从会话原始记录(transcript jsonl)里找出说过的原话,带出处。只收覆盖率≥0.6 的命中,免得长提示只沾一个常用词就注入。
+# 从会话原始记录(transcript jsonl)与往来邮件的原文缓存里找出说过的原话,带出处。只收覆盖率≥0.6 的命中,免得长提示只沾一个常用词就注入。
 # 词法检索、不吃模型、不吃 daemon;20 秒兜底。上面 L3 超时与否都照跑。
 if [ -f "$PLUGIN_DIR/ops/verbatim_recall.py" ] && [ -n "${INPUT:-}" ]; then
     VQ=$(printf '%s' "$INPUT" | "$PYTHON" -c 'import json,sys
@@ -65,7 +66,7 @@ try:
 except Exception:
     pass' 2>/dev/null)
     if [ -n "$VQ" ]; then
-        VH=$(timeout 20 "$PYTHON" "$PLUGIN_DIR/ops/verbatim_recall.py" "$VQ" --top 3 --days 90 --min-coverage 0.6 2>/dev/null | sed -n '3,$p')
+        VH=$(timeout 20 "$PYTHON" "$PLUGIN_DIR/ops/verbatim_recall.py" "$VQ" --top 3 --days 90 --min-coverage 0.6 --source all 2>/dev/null | sed -n '3,$p')
         if [ -n "$VH" ]; then
             echo ""
             echo "[nautilus-compass-verbatim · 过去 90 天里说过的原话(带出处,打开核对)]"
