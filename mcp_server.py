@@ -1449,6 +1449,8 @@ _EXTRA_SOURCES = {
                lambda m: f"github: {len(m.all_turns())} entries from {len(m.tracked())} issues"),
     "platform": ("compass_verbatim_platform", "verbatim_platform.py",
                  lambda m: f"platform: {len(m.all_turns())} letters"),
+    "repo": ("compass_verbatim_repo", "verbatim_repo.py",
+             lambda m: f"repo: {len(m.all_turns())} chunks of the repository's own documents"),
 }
 _SOURCE_MODULES: dict = {}
 
@@ -1482,7 +1484,7 @@ def _source_module(key: str):
 
 
 def tool_verbatim_recall(args: dict) -> dict:
-    """原文召回:从会话的原始记录(transcript jsonl)与三类原文缓存(往来邮件、GitHub 议题、平台函件)里,
+    """原文召回:从会话的原始记录(transcript jsonl)、三类原文缓存(往来邮件、GitHub 议题、平台函件)与仓库自身的文档里,
     找出当时说过的原话,带出处(会话是文件与行号、时间;邮件是线程与第几封;议题是条目序号;函件是编号)。
     会话只索引人说的话和助手自己说的话;工具输出、工具调用、思考、钩子注入、API 报错都不进。
     三类缓存只读本机,不发网络请求(缓存的刷新另有定时任务)。"""
@@ -1491,7 +1493,7 @@ def tool_verbatim_recall(args: dict) -> dict:
         return _err("verbatim_recall needs a query")
     source = str(args.get("source") or "sessions").strip()
     if source != "all" and source != "sessions" and source not in _EXTRA_SOURCES:
-        return _err(f"source must be sessions, mail, github, platform or all · got {source!r}")
+        return _err(f"source must be sessions, mail, github, platform, repo or all · got {source!r}")
     project = str(args.get("project") or "").strip() or resolve_project(None)
     if not project:
         return _err("no project found · set NAUTILUS_COMPASS_PROJECT or pass project=")
@@ -1649,7 +1651,7 @@ TOOLS = {
                     "role": {"type": "string", "enum": ["user", "assistant"], "description": "Only the human's turns or only the assistant's"},
                     "contains": {"type": "string", "description": "The turn must contain this text"},
                     "top": {"type": "integer", "default": 5, "description": "How many hits to return"},
-                    "source": {"type": "string", "enum": ["sessions", "mail", "github", "platform", "all"], "default": "sessions",
+                    "source": {"type": "string", "enum": ["sessions", "mail", "github", "platform", "repo", "all"], "default": "sessions",
                                "description": "sessions = transcript files; mail / github / platform = local caches of the original text of email threads, issue threads and platform letters (no network); all = everything"},
                 },
                 "required": ["query"],

@@ -75,7 +75,7 @@ def test_tool_searches_mail_threads_too(server, tmp_path, monkeypatch):
     result = server.tool_verbatim_recall({"query": "横评 修改稿", "project": "proj", "source": "mail"})
     text = result["content"][0]["text"]
     assert not result.get("isError") and "gmail:t9:1" in text and "修改稿" in text and "mail: 1 messages from 1 threads" in text
-    assert server.TOOLS["verbatim_recall"]["schema"]["inputSchema"]["properties"]["source"]["enum"] == ["sessions", "mail", "github", "platform", "all"]
+    assert server.TOOLS["verbatim_recall"]["schema"]["inputSchema"]["properties"]["source"]["enum"] == ["sessions", "mail", "github", "platform", "repo", "all"]
 
 
 def test_tool_searches_github_and_platform_caches_too(server):
@@ -85,13 +85,17 @@ def test_tool_searches_github_and_platform_caches_too(server):
     platform = SimpleNamespace(all_turns=lambda: [{"src": "platform:9", "line": 1, "ts": "2026-12-01T11:53:50Z", "role": "inbound",
                                                   "text": "请签一枚只读令牌,并吊销泄漏的那枚。"}])
     empty_mail = SimpleNamespace(all_turns=lambda: [], tracked_threads=lambda: [])
-    server._SOURCE_MODULES["github"], server._SOURCE_MODULES["platform"] = github, platform
+    repo = SimpleNamespace(all_turns=lambda: [{"src": "repo:docs/ops.md", "line": 7, "ts": "2026-12-05T10:00:00Z", "role": "doc",
+                                              "text": "Code80 的 opus 上游拒绝并发,只能串行。"}])
+    server._SOURCE_MODULES["github"], server._SOURCE_MODULES["platform"], server._SOURCE_MODULES["repo"] = github, platform, repo
     server._SOURCE_MODULES["mail"] = empty_mail                 # never touch this machine's real mail cache from a test
     result = server.tool_verbatim_recall({"query": "digests Dec 7", "project": "proj", "source": "github"})
     assert "github:a/b#1:2" in result["content"][0]["text"] and "github: 1 entries from 1 issues" in result["content"][0]["text"]
     result = server.tool_verbatim_recall({"query": "只读令牌 吊销", "project": "proj", "source": "all", "top": 3})
     text = result["content"][0]["text"]
-    assert "platform:9" in text and "platform: 1 letters" in text and "mail: 0 messages" in text
+    assert "platform:9" in text and "platform: 1 letters" in text and "mail: 0 messages" in text and "repo: 1 chunks" in text
+    result = server.tool_verbatim_recall({"query": "opus 上游拒绝并发", "project": "proj", "source": "repo", "top": 1})
+    assert "repo:docs/ops.md:7" in result["content"][0]["text"]
     assert server.tool_verbatim_recall({"query": "x", "project": "proj", "source": "phone"})["isError"]
 
 

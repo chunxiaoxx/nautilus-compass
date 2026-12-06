@@ -23,6 +23,7 @@
 本框要知道的现成坐标(2026-12-06 补;细节以仓库文件为准):
 - **模型渠道与中转站**:自建中转站是 `ssh manus` 上的 new-api(`https://api.chunxiao.wang/v1`),渠道、并发与超时的读数在 `ops/ali30q/relay_capacity.json`;Code80(`code.ai80.vip`)是 10/24 起在用的渠道;各家型号的验真读数在 `docs/evidence/verify_lab_3v_20261206/` 与 `docs/evidence/verify_lab_gg_20261206/`。**渠道的事先查这些,不要问用户"用不用"。**
 - **本机记忆服务**:守护进程的看门狗是计划任务 `nautilus_compass_daemon_watchdog`(每 10 分钟探活并预热);自动蒸馏卡已移到各项目 `memory/_auto_distill/`,不进检索池。召回慢先量再改。
+- **问过去,先查原文**(2026-12-06 用户定调:compass 是原文存储、用到时召回,不靠记忆碎片):先用工具 `verbatim_recall(source="all")`——会话原话、往来邮件、GitHub 议题、平台函件、仓库文档五类,命中带出处(文件:行、线程:第几封、议题:第几条、函件编号)。**提问用当时说过的词**,它是词法检索;钩子每轮自动注入原话,原文没有命中时才查记忆卡片。卡片只是目录。
 
 创新架构沿既有正本：
 - `../verification-learning-papers/docs/CV_eta_engineering_spec_v3.md`
