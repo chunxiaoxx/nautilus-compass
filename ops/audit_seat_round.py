@@ -16,15 +16,18 @@
   loop 轮龄>3h 红 / CHANNEL_DOWN 标记 红 / 判官全同色 红
   API Error 尾部>0 黄 / 仓 ahead>0 黄 / 治理 M1 未落写 黄 / soul 连败≥3 或熔断 黄
   判官轮龄>4h 黄 / 信箱未读>0 黄 / 草稿 PR≥15 黄 / 机器不可达 黄
+  常驻服务登记表(ops/service_registry.json)每行每天验一次:red 行失败红、amber/info 行失败黄、够不着 UNREACH
 """
 from __future__ import annotations
 
 import base64
 import json
 import re
+import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -35,6 +38,8 @@ LOG = AUDIT_DIR / "seat_log.md"
 KEY = Path.home() / ".ssh" / "id_ed25519"
 MAC = "chunxiao.wang@192.168.5.120"
 SSH = ["ssh", "-i", str(KEY), "-o", "ConnectTimeout=10", "-o", "BatchMode=yes"]
+CLOUD_SSH = ["ssh", "-o", "ConnectTimeout=10", "-o", "BatchMode=yes", "cloud"]
+REGISTRY = ROOT / "ops" / "service_registry.json"
 
 
 def _b64(s: str) -> str:
@@ -49,8 +54,11 @@ def mac(script: str, timeout: int = 90) -> str:
 
 
 def cloud(script: str, timeout: int = 120) -> str:
-    inner = f"echo {_b64(script)} | base64 -d | bash"
-    return mac(f'ssh -o ConnectTimeout=8 -o BatchMode=yes cloud "{inner}"', timeout)
+    """2026-12-06 起直连云机(此前经 Mac 跳转,Mac 一关机云端探针全部够不着)。"""
+    r = subprocess.run(CLOUD_SSH + [f"echo {_b64(script)} | base64 -d | bash"],
+                       capture_output=True, text=True, timeout=timeout,
+                       encoding="utf-8", errors="replace")
+    return (r.stdout or "") + (("\n[err]" + r.stderr[-200:]) if r.returncode else "")
 
 
 class Report:
@@ -165,9 +173,17 @@ def probe_mailbox(rep: Report) -> None:
     name = "平台信箱未读"
     try:
         out = mac("cd ~/Projects/nautilus-compass && .venv/bin/python scripts/platform_mail.py check --to compass 2>/dev/null | tail -1")
-        m = re.search(r"total:\s*(\d+)", out)
-        n = int(m.group(1)) if m else -1
-        rep.add(name, "AMBER" if n != 0 else "GREEN", f"unread={n}")
+        m, where = re.search(r"total:\s*(\d+)", out), "Mac"
+        if not m:                      # 信箱在平台上,Mac 关机它没停:本机读得到就读本机的
+            r = subprocess.run([sys.executable, str(ROOT / "scripts" / "platform_mail.py"), "check", "--to", "compass"],
+                               capture_output=True, text=True, timeout=60, cwd=ROOT, encoding="utf-8", errors="replace")
+            out = (r.stdout or "")[-200:]
+            m, where = re.search(r"total:\s*(\d+)", out), "本机"
+        if not m:
+            rep.add(name, "UNREACH", "读不到未读数", (out.strip().replace("\n", " ") or "Mac 与本机都没有回数")[-60:])
+            return
+        n = int(m.group(1))
+        rep.add(name, "AMBER" if n != 0 else "GREEN", f"unread={n}(经{where})")
     except Exception as e:  # noqa: BLE001
         rep.add(name, "UNREACH", "-", str(e)[:80])
 
@@ -186,6 +202,129 @@ def probe_github(rep: Report) -> None:
         rep.add(name, "AMBER" if len(drafts) >= 15 else "GREEN", f"开放={len(prs)} 草稿={len(drafts)}")
     except Exception as e:  # noqa: BLE001
         rep.add(name, "UNREACH", "-", str(e)[:80])
+
+
+# ---- 常驻服务登记表(2026-12-06)· 每一行:什么东西、怎么证明它活着、谁负责;每天逐行验 ----
+
+def _task_state(task: str) -> tuple[int | None, int | None]:
+    """(上次运行距今多少分钟, 上次结果)。读不出来返回 (None, None)。"""
+    r = subprocess.run(["schtasks", "/Query", "/TN", task, "/V", "/FO", "LIST"], capture_output=True, text=True,
+                       timeout=30, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        return None, None
+    out = r.stdout or ""
+    run = re.search(r"Last Run Time:\s*(.+)", out) or re.search(r"上次运行时间:\s*(.+)", out)
+    result = re.search(r"Last Result:\s*(-?\d+)", out) or re.search(r"上次结果:\s*(-?\d+)", out)
+    age = None
+    if run:
+        for fmt in ("%m/%d/%Y %I:%M:%S %p", "%m/%d/%Y %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+            try:
+                age = int((time.time() - time.mktime(time.strptime(run.group(1).strip(), fmt))) // 60)
+                break
+            except ValueError:
+                continue
+    return age, (int(result.group(1)) if result else None)
+
+
+def _http_status(method: str, url: str, timeout_s: int) -> int | None:
+    req = urllib.request.Request(url, data=b"{}", method=method,
+                                headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            return resp.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _run_cloud(command: str, timeout: int = 60) -> tuple[int, str]:
+    """(退出码, 输出)。连接失败或卡住时再试一次:笔记本网络抖一下,不能读成"云机死了"。"""
+    for attempt in (1, 2):
+        try:
+            r = subprocess.run(CLOUD_SSH + [command], capture_output=True, text=True, timeout=timeout,
+                               encoding="utf-8", errors="replace")
+            out = r.stdout or ""
+            if r.returncode == 0 or out.strip() or attempt == 2:
+                return r.returncode, out
+        except subprocess.TimeoutExpired:
+            if attempt == 2:
+                return 124, ""
+    return 124, ""
+
+
+def _run_local(argv: list[str], timeout_s: int) -> tuple[int, str]:
+    r = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=timeout_s,
+                       encoding="utf-8", errors="replace")
+    return r.returncode, (r.stdout or "")[-160:]
+
+
+def _sha(path) -> str:
+    import hashlib
+    return hashlib.sha256(Path(path).expanduser().read_bytes()).hexdigest()
+
+
+def _tcp(host: str, port: int, timeout_s: float) -> bool:
+    """TCP 能建连才算在线。ping 不算:Mac 关机时同一个地址可能有别的设备应答。"""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout_s)
+            s.connect((host, int(port)))
+    except OSError:
+        return False
+    return True
+
+
+def run_check(check: dict) -> tuple[bool | None, str]:
+    """One proof. (True/False, reading) or (None, reading) when the machine could not be reached at all."""
+    kind = check["type"]
+    if kind == "windows_task":
+        age, result = _task_state(check["task"])
+        if age is None:
+            return None, "任务不存在或读不出上次运行时间"
+        ok = result == 0 and age <= check.get("max_age_min", 120)
+        return ok, f"上次运行 {age} 分钟前,结果 {result}"
+    if kind == "http":
+        status = _http_status(check.get("method", "POST"), check["url"], int(check.get("timeout_s", 20)))
+        if status is None:
+            return False, f"{check.get('timeout_s', 20)} 秒内没有应答"       # the thing itself is down, not the network
+        return status == check["expect"], f"HTTP {status}(应为 {check['expect']})"
+    if kind == "ssh_cloud":
+        rc, out = _run_cloud(check["command"])
+        if rc != 0 and not out.strip():
+            return None, "云机连不上"
+        return check["expect"] in out, (out.strip().replace("\n", " ") or f"退出码 {rc}")[:60]
+    if kind == "local_cmd":
+        rc, out = _run_local(check["argv"], int(check.get("timeout_s", 120)))
+        return rc == 0, (out.strip().replace("\n", " ") or f"退出码 {rc}")[:60]
+    if kind == "files_equal":
+        a, b = _sha(check["a"]), _sha(check["b"])
+        return a == b, "内容一致" if a == b else "两边内容不同"
+    if kind == "tcp":
+        open_ = _tcp(check["host"], int(check["port"]), float(check.get("timeout_s", 5)))
+        return open_, f"{check['host']}:{check['port']} " + ("能建连" if open_ else "连不上")
+    return None, f"不认识的检查类型 {kind!r}"
+
+
+def probe_registry(rep: "Report", path=None) -> None:
+    try:
+        rows = json.loads(Path(path or REGISTRY).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        rep.add("常驻服务登记表", "RED", "登记表读不出来", str(e)[:80])
+        return
+    for row in rows:
+        name = f"登记表·{row.get('name', '?')}"
+        try:
+            ok, reading = run_check(row["check"])
+        except Exception as e:  # noqa: BLE001
+            rep.add(name, "UNREACH", str(e)[:60], row.get("alive", ""))
+            continue
+        if ok is None:
+            rep.add(name, "UNREACH", reading, row.get("alive", ""))
+        elif ok:
+            rep.add(name, "GREEN", reading)
+        else:
+            rep.add(name, {"red": "RED", "amber": "AMBER", "info": "AMBER"}.get(row.get("level", "red"), "RED"), reading, row.get("alive", ""))
 
 
 def notify(level: str, summary: str) -> None:
@@ -282,7 +421,7 @@ def main() -> int:
     ROUNDS.mkdir(parents=True, exist_ok=True)
     rep = Report()
     for p in (probe_loop, probe_canary, probe_repo, probe_governance, probe_soul, probe_judge, probe_mailbox, probe_github,
-              collect_a2a_evidence):
+              collect_a2a_evidence, probe_registry):
         try:
             p(rep)
         except Exception as e:  # noqa: BLE001
