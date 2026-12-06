@@ -19,3 +19,8 @@ ops/a2a_pilot_daily.sh text eol=lf
 
 # 钩子的历史样本(部署脚本的测试用它重建钩子,再交给 bash 实跑):必须始终是 LF(2026-12-06)。
 tests/fixtures/*.sh text eol=lf
+
+# Docker 构建在 Linux 上读这两份:.dockerignore 每行带一个回车,模式就对不上,该挡的照样进镜像(2026-12-06 实测仓里的副本是 CRLF)。
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+docker-compose.yml text eol=lf
