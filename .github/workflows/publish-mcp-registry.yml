@@ -1,0 +1,69 @@
+name: Publish to the MCP Registry
+
+# 2026-12-06:注册表上的版本此前靠人手敲命令,发版时漏了七个月(线上停在 3.2.0,仓库里写着 3.1.1)。
+# 改成自动:PyPI 发布成功之后接着发注册表(注册表要核对这个版本在 PyPI 上确实存在,所以排在它后面);
+# 也可以在 Actions 页面手动跑一次。
+#
+# 身份用 GitHub Actions 自己的 OIDC 令牌(权限 id-token: write),仓库里不存任何密钥;
+# 注册表核对的是:令牌所属仓库的属主 = server.json 名字里的 io.github.<属主>。
+# 发布工具每次下载都先验 Sigstore 签名;升级时把下面的版本号改成有意选定的发布标签。
+
+on:
+  workflow_run:
+    workflows: ["Publish to PyPI"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.1
+
+jobs:
+  publish:
+    # 跟在 PyPI 后面时,只认成功的、由版本标签触发的那一次;手动触发照跑
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout (the tag that was released; the default branch when run by hand)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+      - name: The version on the tag must be the one in server.json
+        if: startsWith(github.event.workflow_run.head_branch || '', 'v')
+        run: |
+          version="${{ github.event.workflow_run.head_branch }}"
+          version="${version#v}"
+          manifest="$(python -c 'import json; print(json.load(open("server.json", encoding="utf-8"))["version"])')"
+          if [ "$version" != "$manifest" ]; then
+            echo "tag says $version but server.json says $manifest"; exit 1
+          fi
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Validate
+        run: ./mcp-publisher validate server.json
+      - name: Log in with this workflow's own identity
+        run: ./mcp-publisher login github-oidc
+      - name: Publish
+        run: ./mcp-publisher publish

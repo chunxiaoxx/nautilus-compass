@@ -36,7 +36,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /app /app
-RUN mkdir -p /data && chown -R compass:compass /app /data /home/compass
+# /data is the volume docker-compose mounts; /var/lib/compass is where the HTTP API keeps its database and caches by default
+RUN mkdir -p /data /var/lib/compass/poi && chown -R compass:compass /app /data /var/lib/compass /home/compass
 USER compass
 
 # MCP over stdio. For the HTTP API:
