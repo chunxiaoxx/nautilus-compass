@@ -20,6 +20,10 @@
 - `FRAME.yaml` — frame state; verify runtime independently
 - `docs/soul/MAINLINE_ROADMAP_20261101.md` — dated roadmap; role priority updated by this catalog
 
+本框要知道的现成坐标(2026-12-06 补;细节以仓库文件为准):
+- **模型渠道与中转站**:自建中转站是 `ssh manus` 上的 new-api(`https://api.chunxiao.wang/v1`),渠道、并发与超时的读数在 `ops/ali30q/relay_capacity.json`;Code80(`code.ai80.vip`)是 10/24 起在用的渠道;各家型号的验真读数在 `docs/evidence/verify_lab_3v_20261206/` 与 `docs/evidence/verify_lab_gg_20261206/`。**渠道的事先查这些,不要问用户"用不用"。**
+- **本机记忆服务**:守护进程的看门狗是计划任务 `nautilus_compass_daemon_watchdog`(每 10 分钟探活并预热);自动蒸馏卡已移到各项目 `memory/_auto_distill/`,不进检索池。召回慢先量再改。
+
 创新架构沿既有正本：
 - `../verification-learning-papers/docs/CV_eta_engineering_spec_v3.md`
 - `../verification-learning-papers/docs/training_blueprint_cv_arch_20261001.md`
