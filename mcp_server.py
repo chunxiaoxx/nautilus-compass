@@ -1440,6 +1440,46 @@ def tool_proof_of_impact(args: dict) -> dict:
     )
 
 
+_VERBATIM_MODULE = None
+
+
+def _verbatim():
+    """ops/verbatim_recall.py — recall over the original text of past sessions (loaded once)."""
+    global _VERBATIM_MODULE
+    if _VERBATIM_MODULE is None:
+        import importlib.util as _ilu
+        for base in (_REPO_ROOT, Path(__file__).resolve().parent):
+            if (base / "ops" / "verbatim_recall.py").is_file():
+                break
+        spec = _ilu.spec_from_file_location("compass_verbatim_recall", base / "ops" / "verbatim_recall.py")
+        module = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _VERBATIM_MODULE = module
+    return _VERBATIM_MODULE
+
+
+def tool_verbatim_recall(args: dict) -> dict:
+    """原文召回:从会话的原始记录(transcript jsonl)里找出当时说过的原话,带出处(哪个文件、第几行、什么时间)。
+    只索引人说的话和助手自己说的话;工具输出、工具调用、思考、钩子注入、API 报错都不进。"""
+    query = str(args.get("query") or "").strip()
+    if not query:
+        return _err("verbatim_recall needs a query")
+    project = str(args.get("project") or "").strip() or resolve_project(None)
+    if not project:
+        return _err("no project found · set NAUTILUS_COMPASS_PROJECT or pass project=")
+    verbatim = _verbatim()
+    try:
+        turns, stats = verbatim.build_index(project)
+    except OSError as exc:
+        return _err(f"verbatim index could not be built: {exc}")
+    hits = verbatim.search(turns, query, days=int(args.get("days") or 0), role=args.get("role") or None,
+                           contains=args.get("contains") or None, top=int(args.get("top") or 5))
+    header = f"verbatim_recall · {project} · {len(turns)} turns from {stats.get('files', 0)} transcripts"
+    if not hits:
+        return _ok(f"{header} · no turn mentions {query!r}")
+    return _ok(f"{header} · {len(hits)} hits\n" + verbatim.format_hits(hits, project, width=1200))
+
+
 TOOLS = {
     "ingest_obs": {
         "fn": tool_ingest_obs,
@@ -1551,6 +1591,25 @@ TOOLS = {
                     "include_body": {"type": "boolean", "default": True, "description": "Whether to include the raw message body (first 2000 chars). False = headers-only summary."},
                 },
                 "required": ["thread_id"],
+            },
+        },
+    },
+    "verbatim_recall": {
+        "fn": tool_verbatim_recall,
+        "schema": {
+            "name": "verbatim_recall",
+            "description": "Recall over the ORIGINAL TEXT of past sessions: what the human and the assistant actually said, taken verbatim from the transcript files, each hit with its source (project/file.jsonl:line, timestamp). Not a summary, not a distilled memory card. Lexical search (words + Chinese bigrams), no model needed. Use for 'what did we decide/say about X back then' and to open the source. Tool output, tool calls, thinking and hook injections are not indexed.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Words to look for in what was said (names, identifiers, phrases)"},
+                    "project": {"type": "string", "description": "Project directory name (same as the memory project, e.g. 'C--Users-chunx-Projects-nautilus-compass'). Defaults to the current project."},
+                    "days": {"type": "integer", "default": 0, "description": "Only turns from the last N days (0 = no limit)"},
+                    "role": {"type": "string", "enum": ["user", "assistant"], "description": "Only the human's turns or only the assistant's"},
+                    "contains": {"type": "string", "description": "The turn must contain this text"},
+                    "top": {"type": "integer", "default": 5, "description": "How many hits to return"},
+                },
+                "required": ["query"],
             },
         },
     },
@@ -1875,6 +1934,7 @@ def _read_session_resource(uri: str) -> dict:
 TOOL_SCOPE_MAP = {
     "recall": "tools.read",
     "thread_recall": "tools.read",
+    "verbatim_recall": "tools.read",
     "drift_history": "tools.read",
     "session_search": "tools.read",
     "profile": "tools.read",
