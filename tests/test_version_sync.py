@@ -77,10 +77,21 @@ def _read_docker_label_version() -> str:
     return m.group(1)
 
 
+def _read_http_api_versions() -> dict[str, str]:
+    """The two HTTP API modules report a version on /healthz. Read as text: importing them needs fastapi."""
+    found = {}
+    for name in ("compass_http_v09.py", "compass_http.py"):
+        m = re.search(r'^SERVER_VERSION = "([^"]+)"', (ROOT / name).read_text(encoding="utf-8"), re.M)
+        assert m, f"{name} carries no SERVER_VERSION = \"...\" line"
+        found[name] = m.group(1)
+    return found
+
+
 def test_the_surfaces_outside_the_package_carry_the_same_version():
-    """2026-12-06:MCP 注册表用的 server.json、npm 包装包、Dockerfile 标签此前都不在同步检查里——
-    各改了一半,发版时没人发现,对外面停在了旧版本。"""
+    """2026-12-06:MCP 注册表用的 server.json、npm 包装包、Dockerfile 标签、HTTP 接口自报的版本此前都不在同步检查里——
+    各改了一半,发版时没人发现,对外面停在了旧版本(HTTP 接口的 /healthz 一直自报 1.0.1)。"""
     py = _read_pyproject_version()
     assert _read_registry_versions() == (py, py)
     assert _read_npm_wrapper_version() == py
     assert _read_docker_label_version() == py
+    assert set(_read_http_api_versions().values()) == {py}, _read_http_api_versions()

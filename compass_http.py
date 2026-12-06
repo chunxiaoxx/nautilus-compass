@@ -45,7 +45,7 @@ AUTH_BACKEND = os.environ.get("COMPASS_AUTH_BACKEND", "pg" if PG_AUTH_AVAILABLE 
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "nautilus-compass-gateway"
-SERVER_VERSION = "0.7.2"
+SERVER_VERSION = "3.3.2"  # 2026-12-06 纳入版本同步检查(此前自报 0.7.2)
 
 DAEMON_HOST = os.environ.get("COMPASS_DAEMON_HOST", "127.0.0.1")
 DAEMON_PORT = int(os.environ.get("COMPASS_DAEMON_PORT", "9876"))
