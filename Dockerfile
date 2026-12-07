@@ -47,6 +47,6 @@ EXPOSE 8765 9876
 
 LABEL org.opencontainers.image.title="nautilus-compass" \
       org.opencontainers.image.description="Cross-agent memory layer with drift detection · MCP + A2A · local-first" \
-      org.opencontainers.image.version="3.3.2" \
+      org.opencontainers.image.version="3.3.3" \
       org.opencontainers.image.licenses="LicenseRef-Modified-MIT" \
       org.opencontainers.image.source="https://github.com/chunxiaoxx/nautilus-compass"

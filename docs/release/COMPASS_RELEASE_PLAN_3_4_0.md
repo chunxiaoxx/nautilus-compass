@@ -21,13 +21,13 @@
 
 | 位置 | 当前读数 | 发布前动作 |
 | --- | --- | --- |
-| `pyproject.toml` | 3.3.2 | 对齐到候选版本 |
-| `package.json` | 3.3.2 | 对齐到候选版本 |
-| `.claude-plugin/plugin.json` | 3.3.2 | 对齐到候选版本 |
-| `server.json`(根目录,唯一的注册表清单) | 3.3.2,2026-12-06 已发布为注册表最新版 | 随版本标签自动发布,见 R4 |
-| git latest tag | v3.3.2 | RC 前创建 `v3.4.0-rc1` |
+| `pyproject.toml` | 3.3.3 | 对齐到候选版本 |
+| `package.json` | 3.3.3 | 对齐到候选版本 |
+| `.claude-plugin/plugin.json` | 3.3.3 | 对齐到候选版本 |
+| `server.json`(根目录,唯一的注册表清单) | 3.3.3,2026-12-07 随 PyPI 发布自动跟到注册表最新版 | 随版本标签自动发布,见 R4 |
+| git latest tag | v3.3.3 | RC 前创建 `v3.4.0-rc1` |
 
-版本元数据曾四处漂移。2026-12-06 起 `tests/test_version_sync.py` 把十处锁在一起:上述四处之外,还有 `nautilus_compass.__version__`、`mcp_server.SERVER_VERSION`、`server.json` 里的两处、`npm/package.json`、`Dockerfile` 的版本标签、两个 HTTP 接口模块自报的版本。第二份清单 `.registry/server.json`(9/17 发布 3.2.0 时用的,停在 3.2.0)同日删除。
+版本元数据曾四处漂移。2026-12-06 起 `tests/test_version_sync.py` 把十处锁在一起:上述四处之外,还有 `nautilus_compass.__version__`、`mcp_server.SERVER_VERSION`、`server.json` 里的两处、`npm/package.json`、`Dockerfile` 的版本标签、两个 HTTP 接口模块自报的版本。第二份清单 `.registry/server.json`(9/17 发布 3.2.0 时用的,停在 3.2.0)同日删除。2026-12-07 发 3.3.3 时这套做法完整走了一遍:版本号用 `scripts/bump_version.py` 一次写进十处,标签推上去后 PyPI 与注册表自动接上(读数见 `docs/evidence/release_333_gate_20261207/`)。
 
 ## 发布范围
 
@@ -125,6 +125,7 @@
 - **依赖逐组核**:`tests/test_extras_resolvable.py` 对着 PyPI 核每一组依赖的版本下限。3.3.2 已发布的元数据里 `daemon` 这一组写着 `rank-bm25>=0.2.6`,PyPI 上没有这个版本,这一组装不上;主分支已改成 `>=0.2.2`,要等下一个补丁版本才对 pip 用户生效。
 - **npm 包装包**(`nautilus-compass-mcp`):版本号与 pyproject 锁在一起;发布要在本机 `npm login` 之后手工发(`npm/PUBLISH.md`)。线上 2026-12-06 时仍是 1.6.2。
 - **Docker**:`Dockerfile` 2026-12-06 重写并在云机实际构建、握手过(`docs/evidence/docker_build_verify_20261206/`)。改了包目录或依赖组之后要重新构建一次。
+- **云机上建验证环境,先装 CPU 版 torch**(`pip install torch --index-url https://download.pytorch.org/whl/cpu`),再装包。直接装会解析到 CUDA 版,一个环境 5.8 GB;12/7 发版门禁两个环境把磁盘占到 97%。验证完把环境删掉,日志留在 `~/compass-ops/release-gate-<日期>/logs/`。
 - **落地页**:页面不写 compass 自己的版本号;上面的对外数字与定价文案发版前由用户过目。
 
 ## 发布门槛

@@ -12,7 +12,7 @@ Submodules are exposed lazily; import only what you need to keep startup fast.
 import os as _os
 import sys as _sys
 
-__version__ = "3.3.2"
+__version__ = "3.3.3"
 
 # 2026-11-30 · 安装态导入兜底(修 pip 安装后 compass-mcp 启动即崩,见 3.3.2 发布说明)。
 # 本包把仓库根目录整体映射成 nautilus_compass,而包内代码一直按仓库根目录的写法互相导入——
