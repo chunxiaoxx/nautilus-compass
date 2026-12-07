@@ -49,7 +49,7 @@ DB_PATH = Path(os.environ.get("COMPASS_DB_PATH", "/var/lib/compass/compass.db"))
 JWT_SECRET = os.environ.get("NAUTILUS_JWT_SECRET", "dev-secret-rotate-in-prod")
 REGION = os.environ.get("COMPASS_REGION", "cn-shanghai")
 DAEMON_HOST = os.environ.get("COMPASS_DAEMON_HOST", "127.0.0.1:9876")
-SERVER_VERSION = "1.0.1"
+SERVER_VERSION = "3.3.3"  # 2026-12-07 纳入版本同步检查:此前 /healthz 一直自报 1.0.1
 
 
 def _daemon_score(query, candidates, timeout=5.0):

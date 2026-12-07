@@ -1,9 +1,12 @@
 # Publish guide · nautilus-compass-mcp
 
+> 2026-12-06:在仓库的 `npm/` 目录里发(不是插件目录里那份镜像)。这里的版本号被 `tests/test_version_sync.py`
+> 锁在 pyproject.toml 的版本上,不用手改;发之前先 `git pull` 到要发的那个提交。
+
 ## 真预 publish 验证(本地)
 
 ```bash
-cd C:/Users/chunx/.claude/plugins/nautilus-compass/npm
+cd <仓库检出>/npm
 
 # 1. 真验 package
 npm pack --dry-run
@@ -17,7 +20,7 @@ node bin/cli.js --selftest
 ## 真 publish(用户做 · 我无 npm token)
 
 ```bash
-cd C:/Users/chunx/.claude/plugins/nautilus-compass/npm
+cd <仓库检出>/npm
 
 # 1. npm login(若未登)
 npm login

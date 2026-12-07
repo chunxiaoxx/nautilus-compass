@@ -1,0 +1,26 @@
+# 行尾口径固化(2026-10-08 · S6 复核二轮 sha 分裂根因修复)
+# 根因:core.autocrlf=true 使 Windows 工作树 CRLF、cloud/Linux checkout LF——
+# 同一 blob 两种字节两种 sha256,登记处锚(b81eca84 等,Windows 字节口径)
+# 与平台 cloud 复验(LF 口径)永不可能对上(10703 实锤)。
+# 判分资产类文件统一 LF 入库与 checkout,sha 口径自此单一。
+*.jsonl text eol=lf
+*.json text eol=lf
+docs/metering/** text eol=lf
+docs/cases/** text eol=lf
+
+# 公开墙回执:签名绑定的是字节(2026-11-23)。EXAM5 两张的原始签名是对着含 CR 的工作区字节做出的,
+# 任何换行转换都会让"新克隆一命令验证"变成 INVALID——墙文件一律原字节入库、原字节检出。
+# 每次提交由 tests/test_wall_receipts_verify.py 按入库字节逐张验签把关。
+docs/wall/*.md -text
+docs/wall/*.sig -text
+
+# A2A 试点云端 cron 包装脚本:在 Linux 上执行,也从 Windows 工作树直接 scp 上云,必须始终是 LF(2026-12-01)。
+ops/a2a_pilot_daily.sh text eol=lf
+
+# 钩子的历史样本(部署脚本的测试用它重建钩子,再交给 bash 实跑):必须始终是 LF(2026-12-06)。
+tests/fixtures/*.sh text eol=lf
+
+# Docker 构建在 Linux 上读这两份:.dockerignore 每行带一个回车,模式就对不上,该挡的照样进镜像(2026-12-06 实测仓里的副本是 CRLF)。
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+docker-compose.yml text eol=lf

@@ -1,21 +1,45 @@
 # Changelog
 
+## [3.3.3] · 2026-12-07 — 修 `daemon` 这一组附加依赖装不上
+
+> 3.3.3 发布自 `v3.3.2` + 下列修复,相对 3.3.2 只含这些;主分支含同样的修复。
+
+- **现象**:`pip install "nautilus-compass[daemon]"` 解析失败——这一组写了 `rank-bm25>=0.2.6`,PyPI 上只有 0.1、0.2、0.2.1、0.2.2。自 11/30 这一组加入时如此。基础安装与 `http`、`e2ee` 两组不受影响,`compass-mcp`、`compass-a2a` 等入口照常。
+- **原因**:版本下限写错。11/30 的干净环境验证只装了基础依赖,没有逐组去装附加依赖;12/6 在云机上第一次实际构建 Docker 镜像时才倒在这里。
+- **修复**:下限改为 `>=0.2.2`。新增 `tests/test_extras_resolvable.py`,对着 PyPI 逐组核每一道版本下限(连不上时跳过并写明)。
+- **随带的发布面修正**(不改运行代码):
+  - `Dockerfile` 重写:5 月版漏拷 pyproject 映射的 11 个包目录,构建必败。现在是两段构建、CPU 版 torch、默认启动 `compass-mcp`(stdio);自托管用 `docker-compose.yml` 覆盖命令。实际构建与握手的读数在 `docs/evidence/docker_build_verify_20261206/`。
+  - `server.json`(MCP 注册表清单)对齐到已发布的结构(托管端点 + PyPI 包),描述压到 100 字内;第二份清单 `.registry/server.json` 删除。
+  - `smithery.yaml`:此前传服务端没有的 `--project`、设服务端从不读的 `COMPASS_HOSTED_URL`;现在只留一个可选项,映射到 `NAUTILUS_COMPASS_PROJECT`。
+  - 版本号十处由 `scripts/bump_version.py` 一次写入,`tests/test_version_sync.py` 盯着;两个 HTTP 接口模块自报的版本对齐(此前 `/healthz` 自报 1.0.1、旧网关自报 0.7.2)。
+- **验证**:(发布前填写)
+
 ## [3.3.2] · 2026-11-30 — 修 pip 安装后 compass-mcp 启动即崩
 
+> 3.3.2 发布自 `3.3.1` + 打包修复(标签提交 `12ac058e`,分支 `patch-3.3.2`),相对 3.3.1 只含这一项修复。主分支含同一修复。
+
 - **现象**:`pip install nautilus-compass` 之后运行 `compass-mcp`,报 `ModuleNotFoundError: No module named 'mcp_durable'`。自首个发布版起如此;仓库里的测试都从仓库根目录运行,所以一直没暴露。
-- **原因**:一是 `mcp_durable` 子包没有打进包;二是包内代码按仓库根目录的写法互相导入(共 27 处,其中 1 处在启动时执行,其余在具体工具被调用时执行),从仓库运行成立,pip 安装后不成立。
-- **修复**:`mcp_durable` 子包补进包;包初始化时把包所在目录追加到 `sys.path` 末尾作为安装态兜底(不抢占其它同名模块)。这是兜底而非长策,显式的包内导入列入 3.4.0。
-- **依赖声明补齐**:此前只声明了 `sentence-transformers`。补上工具路径会用到的 `PyYAML` 与 `numpy`;新增可选依赖组 `daemon`(守护进程单独运行所需:psutil、rank-bm25、Linux/macOS 上的 inotify-simple)与 `judge-gemini`(Gemini 评审)。
-- **版本号对齐**:`nautilus_compass.__version__` 此前停在 2.3.0,现在与发布版本一致,并纳入同步测试。
-- **新增回归测试** `tests/test_packaging_layout.py`:按 pyproject 的打包清单把仓库文件摆成安装后的目录结构,在隔离子进程里导入每个命令行入口、触发延迟导入、跑 MCP 的 initialize 与 tools/list 握手。修复前 4 例全红。
-- 内容 = 3.3.1 + 本项修复,不含其它改动。
+- **原因**:一是 `mcp_durable`、`metamemory` 两个子包没有打进包;二是包内代码按仓库根目录的写法互相导入(共 27 处,其中 1 处在启动时执行,其余在具体工具被调用时执行),从仓库运行成立,pip 安装后不成立。
+- **修复**:两个子包补进包;包初始化时把包所在目录追加到 `sys.path` 末尾作为安装态兜底(不抢占其它同名模块)。这是兜底而非长策,显式的包内导入列入 3.4.0。
+- **依赖声明补齐**:此前只声明了 `sentence-transformers`,而包内代码直接引用了 26 个第三方库。补上工具路径会用到的 `PyYAML` 与 `numpy`;新增可选依赖组 `daemon`(守护进程单独运行所需)、`http`(HTTP 服务与托管 MCP)、`judge-gemini`(Gemini 评审)。
+- **版本号对齐**:`nautilus_compass.__version__` 此前停在 2.3.0,现在与发布版本一致,并纳入同步检查。
+- **新增回归测试** `tests/test_packaging_layout.py`:按 pyproject 的打包清单把仓库文件摆成安装后的目录结构,在隔离子进程里导入每个命令行入口、逐个触发全部裸导入、跑 MCP 的 initialize 与 tools/list 握手、核对第三方依赖都有声明。修复前 5 例全红。
+- **验证**:干净虚拟环境里安装,6 个入口模块全部可导入;`compass-mcp` 握手成功,逐个调用 17 个工具 0 崩溃;完整依赖图与三个可选依赖组都能从 PyPI 解析。
 
 ## [3.3.1] · 2026-11-30 — 安全补丁:v14 路由鉴权与项目边界
 
-- `/v1/v14/recall` 与 `/v1/v14/ingest_obs` 只认已验证的 Bearer JWT,身份不再取自 `X-User-ID` / `X-Tenant-ID` 请求头;项目名只认服务端的"用户到项目"映射(`COMPASS_V14_PROJECT_MAP`),不在映射内的项目返回 403,路径逃逸随之关闭。修复提交 `17e89e78`。
-- **受影响范围**:这条路由自 v1.0.1 起随发布包分发,v3.3.0 及之前的版本都带它。自己部署、且把 `/v1/v14/*` 暴露到网络的实例受影响;升级到本版本即可。
-- 自带的 `cloud_ingest.py` 调用方同步改为带令牌(新增 `ops/v14_auth_header_refresh.py`)。
-- **报告人**:Nagizaaz Shaik(私下披露;审阅了修复并给出两项部署检查)。公开记录:issue #66。
+> 3.3.1 发布自 `v3.3.0` + 安全修复 `17e89e78`(标签提交 `8bf0e50e`,分支 `patch-3.3.1`),相对 3.3.0 只含这一项修复。
+> 主分支包含同一修复,另有 3.3.0 之后的全部改动,将随后续版本发布。
+
+- `/v1/v14/recall` 与 `/v1/v14/ingest_obs` 只认已验证的 Bearer JWT,身份不再取自 `X-User-ID` / `X-Tenant-ID` 请求头;项目名只认服务端的"用户到项目"映射,含 `/`、`\`、`..` 或空字节的映射项直接丢弃,路径逃逸随之关闭。修复提交 `17e89e78`。
+- **受影响范围**:PyPI 上 **2.3.0 至 3.3.0**。`compass_http_v09.py` 里的这两条路由由提交 65b5f219(2026-06-20)进入仓库,首个含它们的发布标签是 v2.3.0;1.0.0 至 2.2.0 这 13 个发布版的包里没有这两条路由(2026-11-30 逐个下载 PyPI 上的 wheel 核对,记录见 `docs/evidence/advisory_range_check_20261130/`)。其中 2.3.0 至 3.0.1 两条路由都不要求令牌;3.1.1 起 `ingest_obs` 已要求令牌,但项目名仍取自请求;`recall` 直到 3.3.0 都不要求令牌。自己部署、且把 `/v1/v14/*` 暴露到网络的实例受影响。
+- **勘误(2026-11-30)**:本条初版与 v3.3.1 的 GitHub Release 说明写的是"自 v1.0.1 起,v3.3.0 及之前的版本都带它",不成立。当时只核对了引入提交与 3.x 各标签,2.x 及更早的发布包没有逐个看;"1.0.1"是 HTTP 服务模块自己的版本号(`SERVER_VERSION`),被误当成了包版本。
+- **托管服务**:2026-11-23 已修复。服务只监听回环地址,公网域名对 `/v1/*` 返回 404(2026-11-28 从外网与服务器两侧实测)。
+- **仍用旧版本时的缓解办法**:从主分支(`17e89e78` 及之后)部署,或把 `/v1/v14/*` 放到带鉴权的反向代理之后。
+- **部署侧负向检查**(2026-11-28 实测):不带令牌的 `scope=user` 召回返回 401;带有效令牌、项目名为 `../../../../tmp/x` 的写入返回 403("项目未映射到该用户"),内存根目录之外没有文件落盘。
+- **报告人**:Nagizaaz Shaik(私下披露,见 `SECURITY.md` 名人堂;公开记录为 #66)。
+- **发布记录**:3.3.1 于 2026-11-30 发布到 PyPI(wheel 与源码包),GitHub Release 已建。安全公告 [GHSA-5f3j-px8j-54xj](https://github.com/chunxiaoxx/nautilus-compass/security/advisories/GHSA-5f3j-px8j-54xj) 已于 2026-11-30 发布(报告人审阅同意后);CVE 编号已向 GitHub 申请,待分配。
+- **已知问题(3.3.0 起即有,本补丁未改)**:pip 包里的 `compass-mcp` 命令行入口启动时缺 `mcp_durable` 子包(该子包没有打进 wheel)。已于 3.3.2 修复。
 
 ## [3.3.0] · 2026-10-04 — 判分机构产品面(assay 子包)
 

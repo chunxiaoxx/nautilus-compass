@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nautilus-compass"
-version = "3.3.2"
+version = "3.3.3"
 description = "Cross-agent memory layer with a write-time-zero-LLM design · LongMemEval-S 500q head-to-head retrieval P@1 0.890 vs mem0 0.774 · e2e 42.6% → 75.4% · MCP + A2A · drift detection · local-first"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -43,7 +43,9 @@ fast-download = ["hf_transfer>=0.1"]
 dev = ["pytest>=7", "pytest-cov", "ruff"]
 e2ee = ["pynacl>=1.5"]                    # libsodium · v1.0 default
 # 2026-11-30 · 守护进程(BGE 常驻服务)单独运行时才需要的依赖;inotify 在 Windows 上不可用
-daemon = ["psutil>=5.9", "rank-bm25>=0.2.6", "torch>=2.1", "inotify-simple>=1.3; sys_platform != 'win32'"]
+# 2026-12-06 · rank-bm25 的下限从 0.2.6 改为 0.2.2:PyPI 上只有 0.1、0.2、0.2.1、0.2.2,原来那一条让这一组装不上
+#(云端 Docker 构建第一次就倒在这里;tests/test_extras_resolvable.py 逐组对着 PyPI 核)。
+daemon = ["psutil>=5.9", "rank-bm25>=0.2.2", "torch>=2.1", "inotify-simple>=1.3; sys_platform != 'win32'"]
 # 2026-11-30 · HTTP 服务与托管 MCP(compass_http_v09.py、mcp_http_server.py、auth_api.py、middleware/)所需的依赖。
 # 版本下限取保守值:只保证能解析安装,未经逐版本实测。
 http = [
@@ -78,7 +80,7 @@ compass-session-writer = "nautilus_compass.session_writer:main"
 # Explicit list (not `find`) avoids setuptools treating tests/, scripts/, etc as packages.
 # 2026-11-30: mcp_durable 与 metamemory 两个子包补进包内——包内代码按裸名导入它们(前者在 mcp_server.py 顶层,
 # 后者在 recall.py 的工具路径上),此前都没打进去,pip 安装后 compass-mcp 启动即崩、部分工具一调用就报错
-# (自首个发布版起如此;仓库里的测试都从仓库根目录运行所以没暴露)。
+# (自首个发布版起如此;仓库里的测试都从仓库根目录运行所以没暴露)。安装态的导入兜底见 __init__.py。
 packages = ["nautilus_compass", "nautilus_compass.sdk", "nautilus_compass.middleware", "nautilus_compass.storage", "nautilus_compass.proof", "nautilus_compass.drift", "nautilus_compass.recall_pkg", "nautilus_compass.skills_pkg", "nautilus_compass.judges", "nautilus_compass.assay", "nautilus_compass.mcp_durable", "nautilus_compass.metamemory", "gep"]
 package-dir = {"nautilus_compass" = ".", "nautilus_compass.sdk" = "sdk", "nautilus_compass.middleware" = "middleware", "nautilus_compass.storage" = "storage", "nautilus_compass.proof" = "proof", "nautilus_compass.drift" = "drift", "nautilus_compass.recall_pkg" = "recall_pkg", "nautilus_compass.skills_pkg" = "skills_pkg", "nautilus_compass.judges" = "judges", "nautilus_compass.assay" = "assay", "nautilus_compass.mcp_durable" = "mcp_durable", "nautilus_compass.metamemory" = "metamemory", "gep" = "gep"}
 
@@ -94,6 +96,7 @@ extend-exclude = [
     ".cache",
     "__pycache__",
     "*.ipynb",  # bench/colab notebooks are not linted as source
+    "ops/ali30q/*_build",  # 题包素材快照(被测仓),不受本仓 lint 管辖
 ]
 
 [tool.ruff.lint]
