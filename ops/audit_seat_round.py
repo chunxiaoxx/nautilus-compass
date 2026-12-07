@@ -282,8 +282,11 @@ def run_check(check: dict) -> tuple[bool | None, str]:
         age, result = _task_state(check["task"])
         if age is None:
             return None, "任务不存在或读不出上次运行时间"
-        ok = result == 0 and age <= check.get("max_age_min", 120)
-        return ok, f"上次运行 {age} 分钟前,结果 {result}"
+        # 267009(0x41301)= 任务正在运行。本席查自己那一行时,计划程序报的就是它——12/7 09:31 那一跑
+        # 因为"自己正在跑"把自己判成了红。正在运行算活着;别的非零结果照旧算失败。
+        running = result == 267009
+        ok = (result == 0 or running) and age <= check.get("max_age_min", 120)
+        return ok, f"上次运行 {age} 分钟前,结果 {result}" + ("(正在运行)" if running else "")
     if kind == "http":
         status = _http_status(check.get("method", "POST"), check["url"], int(check.get("timeout_s", 20)))
         if status is None:

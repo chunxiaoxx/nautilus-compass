@@ -80,6 +80,19 @@ def test_unreachable_is_not_green_and_does_not_stop_the_rest(tmp_path, monkeypat
     assert rep.worst() == "UNREACH"
 
 
+def test_a_task_that_is_running_right_now_counts_as_alive(tmp_path, monkeypatch):
+    # 267009 (0x41301) is what Task Scheduler reports as the last result while the task is still running — which is
+    # always the case for the audit seat's own row on 12/7 09:31: the scheduled run was red because of itself.
+    patch_all(monkeypatch, _task_state=lambda task: (0, 267009))
+    rep = seat.Report()
+    seat.probe_registry(rep, registry(tmp_path, ROWS))
+    assert levels(rep)["看门狗"][0] == "GREEN" and "正在运行" in levels(rep)["看门狗"][1]
+    patch_all(monkeypatch, _task_state=lambda task: (0, 1))
+    rep = seat.Report()
+    seat.probe_registry(rep, registry(tmp_path, ROWS))
+    assert levels(rep)["看门狗"][0] == "RED"                        # any other non-zero result is still a failure
+
+
 def test_cloud_connection_is_tried_twice_before_it_counts_as_down(monkeypatch):
     calls = []
 
