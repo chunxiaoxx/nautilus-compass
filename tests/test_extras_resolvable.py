@@ -4,15 +4,20 @@
 `pip install nautilus-compass[daemon]` 自 11/30 起装不上,云端 Docker 构建第一次就倒在这里。
 11/30 的干净环境验证只装了基础依赖,没有逐组去装附加依赖。
 这个测试要联网问 PyPI(三十来个包,并发取);连不上时跳过并写明原因。
+2026-12-07:发版门禁在云机的 Python 3.10 上跑,这个文件导入即败——tomllib 是 3.11 才有的;现在 3.10 上退回 tomli。
 """
 import json
-import tomllib
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10:tomllib 是 3.11 才进标准库的;pytest 在 3.10 上本来就带着 tomli
+    import tomli as tomllib
 
 REPO = Path(__file__).resolve().parent.parent
 
