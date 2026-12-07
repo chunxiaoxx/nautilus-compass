@@ -12,7 +12,11 @@
   - `server.json`(MCP 注册表清单)对齐到已发布的结构(托管端点 + PyPI 包),描述压到 100 字内;第二份清单 `.registry/server.json` 删除。
   - `smithery.yaml`:此前传服务端没有的 `--project`、设服务端从不读的 `COMPASS_HOSTED_URL`;现在只留一个可选项,映射到 `NAUTILUS_COMPASS_PROJECT`。
   - 版本号十处由 `scripts/bump_version.py` 一次写入,`tests/test_version_sync.py` 盯着;两个 HTTP 接口模块自报的版本对齐(此前 `/healthz` 自报 1.0.1、旧网关自报 0.7.2)。
-- **验证**:(发布前填写)
+- **验证**:
+  - 全量 pytest 在云机 Python 3.10 上与 v3.3.2 同环境对比:候选 1766 通过、12 失败、13 错误,基线 1757 通过、14 失败、13 错误。失败与错误逐条比对,候选没有新增失败(只在候选里失败的那一条依赖开发机上的漂移日志,单独跑两边都失败);多出的 9 个通过是本次新增的测试;13 个错误两边相同(2 个是门禁没带数据目录的收集错误,其余是环境缺可选依赖)。
+  - 干净虚拟环境(Python 3.10)里安装 wheel:`nautilus_compass.__version__` 是 3.3.3,6 个入口模块都能导入,`compass-mcp` 握手回 3.3.3、17 个工具;11 个只读工具在没有守护进程的空环境里逐个调用都有应答、进程不崩。
+  - `[daemon]`、`[http]`、`[e2ee]` 三组附加依赖对这个 wheel 都能解析;`[daemon]` 在 Linux 上实际装上(rank-bm25 0.2.2、inotify-simple 2.0.1)。
+  - 没验到的:Windows 上的干净环境安装这次没做成(本机到镜像站的网络不稳);3.3.2 时验过,本次改动不涉及平台相关代码。
 
 ## [3.3.2] · 2026-11-30 — 修 pip 安装后 compass-mcp 启动即崩
 
