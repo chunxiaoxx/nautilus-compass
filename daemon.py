@@ -854,7 +854,11 @@ class _ProxyEmbedder:
             self.base + "/embed",
             data=json.dumps({"texts": arr}, ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        # 局域网里的地址,不走任何代理。拉起源(交互 shell、计划任务)带来的 HTTP(S)_PROXY / ALL_PROXY
+        # 曾让每一次召回都报 "query embed fail: unknown url type: socks5h"(2026-12-08),而 urllib 的
+        # no-proxy 匹配又看不懂 "192.168.*" 这种写法——所以自己建一个不带代理的 opener。
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=120) as resp:
             embs = json.loads(resp.read())["embeddings"]
         vecs = _np.array(embs, dtype=float)
         return vecs[0] if single else vecs

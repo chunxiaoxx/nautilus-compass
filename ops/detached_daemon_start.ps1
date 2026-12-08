@@ -46,5 +46,10 @@ if (-not (Test-Path $Pythonw)) { Write-Log "pythonw missing: $Pythonw"; exit 1 }
 $env:COMPASS_PROD_RERANK = '1'
 $env:COMPASS_RERANK_REMOTE = '192.168.5.120:8401'   # Mac mini 上的重排服务(R561);Mac 关机时守护进程进冷却、用稠密序
 $env:COMPASS_RERANK_REMOTE_TIMEOUT = '4'
+# 守护进程只跟本机与局域网里的地址打交道(9876、Mac mini 的 8400/8401),不带任何代理:
+# 从交互 shell 里手动拉起时继承来的 HTTPS_PROXY=socks5h://… 让每一次召回都失败过(2026-12-08)。
+foreach ($name in 'HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy') {
+  Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+}
 Start-Process -FilePath $Pythonw -ArgumentList "`"$Dir\daemon.py`"" -WorkingDirectory $Dir -WindowStyle Hidden
 Write-Log 'started detached (pythonw)'
