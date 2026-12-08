@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""审计席例行体检(2026-11-22 用户拍板"审计常态化")——只读探针,跨 Mac/cloud/GitHub。
+"""审计席例行体检(2026-11-22 用户拍板"审计常态化")——只读探针,跨 Mac/cloud/GitHub(Mac 上的值守 loop 与金丝雀 2026-12-08 停用后,Mac 侧只剩仓库与治理欠账两项)。
 
 背景:11/17-11/22 一次人工审计抓出五台"坏了没人知道"的仪器(loop 断供 3 天/判官假红
 10 天/记忆服务无效数周/治理欠账 18 天/CI 盲区第 4 次)——审计不该靠人想起来。
@@ -13,8 +13,9 @@
   · 调度:Windows 计划任务 compass-audit-seat 每日 09:30(ops/audit_seat_round.ps1 包装)。
 
 判定口径(红=需人马上看;黄=知悉;绿=正常):
-  loop 轮龄>3h 红 / CHANNEL_DOWN 标记 红 / 判官全同色 红
-  API Error 尾部>0 黄 / 仓 ahead>0 黄 / 治理 M1 未落写 黄 / soul 连败≥3 或熔断 黄
+  判官全同色 红 / 常驻服务登记表 red 行失败 红
+  (loop 轮龄与通道金丝雀两项 2026-12-08 随值守 loop 一并停用,不再探)
+  仓 ahead>0 黄 / 治理 M1 未落写 黄 / soul 连败≥3 或熔断 黄
   判官轮龄>4h 黄 / 信箱未读>0 黄 / 草稿 PR≥15 黄 / 机器不可达 黄
   常驻服务登记表(ops/service_registry.json)每行每天验一次:red 行失败红、amber/info 行失败黄、够不着 UNREACH
 """
@@ -74,44 +75,6 @@ class Report:
             if any(r[1] == lv for r in self.rows):
                 return lv
         return "GREEN"
-
-
-def probe_loop(rep: Report) -> None:
-    name = "Mac 值守 loop"
-    try:
-        out = mac(
-            "cd ~/Projects/nautilus-compass && python3 -c \"import json,datetime as d;"
-            "s=json.load(open('runtime/loop/state.json'));"
-            "t=d.datetime.strptime(s['last_round_ts'],'%Y-%m-%d %H:%M')-d.timedelta(hours=8);"
-            "print(s['round'], round((d.datetime.utcnow()-t).total_seconds()/3600,1))\"; "
-            "grep -c 'API Error' <(tail -40 runtime/loop/rounds.log); ls runtime/loop/CHANNEL_DOWN 2>/dev/null | wc -l")
-        lines = [l.strip() for l in out.splitlines() if l.strip() and not l.startswith("[err]")]
-        rnd, age = lines[0].split()
-        api_err, down = int(lines[1]), int(lines[2])
-        age_f = float(age)
-        if age_f < -0.5:  # 时间戳口径漂移(state.json 为北京时间)——不能静默判绿
-            level, note = "AMBER", "轮龄为负=时间戳口径异常"
-        elif age_f > 3 or down:
-            level, note = "RED", ""
-        else:
-            level, note = ("AMBER" if (age_f > 2.5 or api_err) else "GREEN"), ""
-        rep.add(name, level, f"R{rnd} 轮龄{age}h", f"{note} 近轮API Error={api_err} CHANNEL_DOWN={down}".strip())
-    except Exception as e:  # noqa: BLE001
-        rep.add(name, "UNREACH", "-", str(e)[:80])
-
-
-def probe_canary(rep: Report) -> None:
-    name = "通道金丝雀"
-    try:
-        out = mac("cat ~/Projects/nautilus-compass/runtime/loop/channel_canary_state.json 2>/dev/null; "
-                  "echo; tail -1 ~/Projects/nautilus-compass/runtime/loop/canary.log 2>/dev/null")
-        lines = [l for l in out.splitlines() if l.strip()]
-        st = json.loads(lines[0])
-        ok_age = round((time.time() - float(st.get("last_ok") or 0)) / 3600, 1)
-        level = "RED" if int(st.get("streak") or 0) >= 2 else ("AMBER" if int(st.get("streak") or 0) >= 1 or ok_age > 1.5 else "GREEN")
-        rep.add(name, level, f"streak={st.get('streak')} 上次OK={ok_age}h前")
-    except Exception as e:  # noqa: BLE001
-        rep.add(name, "UNREACH", "-", str(e)[:80])
 
 
 def probe_repo(rep: Report) -> None:
@@ -423,7 +386,8 @@ def collect_a2a_evidence(rep: "Report") -> None:
 def main() -> int:
     ROUNDS.mkdir(parents=True, exist_ok=True)
     rep = Report()
-    for p in (probe_loop, probe_canary, probe_repo, probe_governance, probe_soul, probe_judge, probe_mailbox, probe_github,
+    # Mac 值守 loop 与通道金丝雀 2026-12-08 正式停用(用户 10/10 决定不恢复旧值守循环;最后一轮 11/23),不再探。
+    for p in (probe_repo, probe_governance, probe_soul, probe_judge, probe_mailbox, probe_github,
               collect_a2a_evidence, probe_registry):
         try:
             p(rep)
