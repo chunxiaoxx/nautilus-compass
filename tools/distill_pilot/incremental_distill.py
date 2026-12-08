@@ -155,7 +155,12 @@ def collect_pending(bucket: Path, runtime: Path, state: dict,
     pending = []
     now = time.time()
     for path in sorted(bucket.glob("*.jsonl")):
-        stat = path.stat()
+        try:
+            stat = path.stat()
+        except OSError:
+            # 断掉的符号链接、刚被归档掉的会话:跳过这一个。12/8 读到 Mac 上每 2 小时一趟的增量蒸馏
+            # 连着几天都死在这里(FileNotFoundError),一批全没跑。
+            continue
         if stat.st_size < MIN_SIZE or now - stat.st_mtime < WRITING_WINDOW:
             continue
         first_user = light_first_user(path)
