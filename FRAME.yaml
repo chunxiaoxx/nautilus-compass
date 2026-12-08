@@ -1,5 +1,5 @@
 name: compass
 status: active
-waiting_on: E1 判官材料(死线10/5)
-deliverable: docs(org): 组织机制周复盘——实测278commits/239函/79轮;核心主线一条(验证机构=判据×证据×机构);问题七条(产;feat(L4判例集v1): CASEBOOK_V1 装订——8案(G1三锚定/假说对撞2422/pusht帧级/配对归因/rollout ;docs(handoff): 10/4 开工件——GPU充值第一动作+E1/errata/会签三时钟+接线计划实事队列+10/3成果索引(判;feat(L2协议会签): case_spec×verdict_schema_v2 映射表落档+verdict v2.1 加 peer_ca
-# 由 scripts/frame_autosync.py 生成(2026-10-03);手改会被覆盖,改 HANDOFF/queue 而非此处
+waiting_on: (无在途死线件)
+deliverable: docs(security): v14 鉴权修复留档——名人堂致谢报告人 + CHANGELOG 记受影响范围与缓解办法;docs(compass): prepare restart handoff and roadmap;docs(security): record anonymous v14 boundary probe;docs(outreach): clarify snapshot provenance
+# 由 scripts/frame_autosync.py 生成(2026-11-29);手改会被覆盖,改 HANDOFF/queue 而非此处

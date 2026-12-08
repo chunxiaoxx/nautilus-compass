@@ -7,6 +7,7 @@
     <string>/Users/chunxiao.wang/.claude/plugins/nautilus-compass/daemon.py</string>
   </array>
   <key>EnvironmentVariables</key><dict>
+    <key>ZMM_EMBEDDER_MODEL</key><string>/Users/chunxiao.wang/bge-embed/models/bge-m3</string>
     <key>COMPASS_EMBED_PROXY</key><string>http://127.0.0.1:8400</string>
     <!-- Legacy key name; current endpoint is a same-Mac loopback MPS process. -->
     <key>COMPASS_RERANK_REMOTE</key><string>127.0.0.1:8401</string>
