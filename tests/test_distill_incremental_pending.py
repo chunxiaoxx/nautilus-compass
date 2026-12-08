@@ -10,7 +10,6 @@ import time
 import types
 from pathlib import Path
 
-import pytest
 
 if sys.platform == "win32":                      # the tool locks its runtime with fcntl (POSIX only); the selection logic does not need it
     sys.modules.setdefault("fcntl", types.SimpleNamespace(LOCK_EX=2, LOCK_NB=4, flock=lambda *a, **k: None))
