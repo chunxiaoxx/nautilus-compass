@@ -152,6 +152,72 @@ _REMOTE_RERANK_TIMEOUT_COOLDOWN_S = max(
     0.0, float(os.environ.get("COMPASS_RERANK_TIMEOUT_COOLDOWN", "30"))
 )
 
+# R453/R500/R561 · 远端重排的跨机老协议(2026-10-10 起在插件那一脉上跑;2026-12-08 两脉并回时移到这里)。
+# COMPASS_RERANK_REMOTE=host:port 时走远端 GPU/同网机器上的重排服务(笔记本经局域网用 Mac mini 的 8401,
+# 端到端约 0.9 秒),令牌在 ~/.claude/.cache/a100_rerank_token。上面那套严格契约是 Mac 本机部署用的
+# (令牌在 ~/bge-embed/rerank_token,先对 health 与模型身份);没有那把令牌的机器走这一套。
+# 失败自动重试 1 次(跨隧道 reconnect 窗口);再失败由上层落回本地 CrossEncoder,dense 兜底,recall 不因重排故障崩溃。
+_RERANK_REMOTE_ADDR = None
+if os.environ.get("COMPASS_RERANK_REMOTE"):
+    try:
+        _h, _p = os.environ["COMPASS_RERANK_REMOTE"].rsplit(":", 1)
+        _RERANK_REMOTE_ADDR = (_h, int(_p))
+    except ValueError:
+        _RERANK_REMOTE_ADDR = None
+_RERANK_TOKEN_FILE = Path.home() / ".claude" / ".cache" / "a100_rerank_token"
+_RERANK_REMOTE_TIMEOUT = float(os.environ.get("COMPASS_RERANK_REMOTE_TIMEOUT", "6"))
+_RERANK_REMOTE_FAILURE = None      # 上一次失败在哪一步:"token" / "connect" / "protocol"——给上层决定回退方式
+
+
+def _rerank_via_remote(query: str, docs: list, _retried: bool = False) -> tuple[list | None, bool]:
+    """跨机重排的老协议(a100_rerank_svc / Mac mini 8401):{"action": "rerank", "query", "docs", "token"} → {"ok", "scores"}。
+    返回 (scores | None, 成没成功)。连都没连上(对端关机)不重试,马上回;连上了又断的才等一秒再试一次。"""
+    global _RERANK_REMOTE_FAILURE
+    if not _RERANK_REMOTE_ADDR or not docs:
+        return None, False
+    s = None
+    try:
+        token = _RERANK_TOKEN_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        _RERANK_REMOTE_FAILURE = "token"
+        return None, False
+    try:
+        s = socket.create_connection(_RERANK_REMOTE_ADDR, timeout=_RERANK_REMOTE_TIMEOUT)
+    except OSError:
+        _RERANK_REMOTE_FAILURE = "connect"
+        return None, False
+    try:
+        s.settimeout(_RERANK_REMOTE_TIMEOUT)
+        req = {"action": "rerank", "query": query[:1500],
+               "docs": [d[:3000] for d in docs], "token": token}
+        s.sendall((json.dumps(req) + "\n").encode("utf-8"))
+        buf = b""
+        deadline = time.time() + _RERANK_REMOTE_TIMEOUT
+        while not buf.endswith(b"\n"):
+            if time.time() > deadline:
+                raise TimeoutError("remote rerank read deadline")
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+        resp = json.loads(buf.decode("utf-8"))
+        if resp.get("ok") is True:
+            return [float(x) for x in resp.get("scores", [])], True
+        _RERANK_REMOTE_FAILURE = "protocol"
+        return None, False
+    except Exception:
+        _RERANK_REMOTE_FAILURE = "protocol"
+    finally:
+        try:
+            s.close()
+        except Exception:
+            pass
+    if _retried:
+        return None, False
+    time.sleep(1.0)  # 跨隧道 reconnect 窗口(实测 ~2-15s 自愈;先短候再试一次)
+    scores, _ = _rerank_via_remote(query, docs, _retried=True)
+    return scores, scores is not None
+
 
 def _remote_rerank_contract():
     """Bind remote inference to the same locally cached CPU model/input contract."""
@@ -200,6 +266,17 @@ def _remote_rerank_rpc(address, request, deadline):
 
 def _remote_rerank_scores(query, candidates):
     import math
+    docs = [e.get("embed_text") or e.get("description") or "" for _, e in candidates]
+    if not (Path.home() / "bge-embed/rerank_token").is_file():
+        # 没有同机严格契约那把令牌的机器(笔记本):走跨机老协议。对端关机连不上按超时处理——
+        # 上层会进冷却、这一阵直接用稠密序,不去装本机的 CPU 重排模型(那一下要几十秒)。
+        scores, ok = _rerank_via_remote(query, docs)
+        if not ok or scores is None or len(scores) != len(candidates):
+            if _RERANK_REMOTE_FAILURE == "connect":
+                raise TimeoutError("legacy remote rerank unreachable (connect)")
+            raise RuntimeError("legacy remote rerank unavailable")
+        return scores, {"backend": "remote_legacy", "endpoint": "%s:%s" % _RERANK_REMOTE_ADDR,
+                        "endpoint_scope": "network", "remote_server_ms": None}
     endpoint = os.environ.get("COMPASS_RERANK_REMOTE", "").strip()
     host, port = endpoint.rsplit(":", 1)
     if not host or "@" in host or "/" in host:
@@ -216,7 +293,7 @@ def _remote_rerank_scores(query, candidates):
             or health.get("max_length_supported", 0) < contract["max_length"]):
         raise ValueError("remote rerank identity/input mismatch")
     request = {"action": "rerank", "token": token, "query": query,
-               "docs": [e.get("embed_text") or e.get("description") or "" for _, e in candidates],
+               "docs": docs,
                "max_length": contract["max_length"], "activation": contract["activation"],
                "batch_size": min(4, health.get("batch_size_limit", 4))}
     response = _remote_rerank_rpc(address, request, deadline)
@@ -389,7 +466,7 @@ def _rerank_top(query, top, top_k):
     if not _PROD_RERANK_USE or not top:
         return top[:top_k]
     candidates = top[:_RERANK_CANDIDATES]
-    remote = bool(os.environ.get("COMPASS_RERANK_REMOTE", "").strip())
+    remote = _RERANK_REMOTE_ADDR is not None            # 解析自 COMPASS_RERANK_REMOTE;地址无效时视作没配
     if remote and time.monotonic() < _REMOTE_RERANK_COOLDOWN_UNTIL:
         trace.update(
             backend="dense_timeout_cooldown",

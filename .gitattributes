@@ -17,8 +17,11 @@ docs/wall/*.sig -text
 # A2A 试点云端 cron 包装脚本:在 Linux 上执行,也从 Windows 工作树直接 scp 上云,必须始终是 LF(2026-12-01)。
 ops/a2a_pilot_daily.sh text eol=lf
 
-# 钩子的历史样本(部署脚本的测试用它重建钩子,再交给 bash 实跑):必须始终是 LF(2026-12-06)。
-tests/fixtures/*.sh text eol=lf
+# 钩子与启动脚本在 bash 里跑,也从 Windows 检出直接用:必须始终是 LF(2026-12-08 起 hook.sh 是正本)。
+hook.sh text eol=lf
+daemon_start.sh text eol=lf
+daemon_stop.sh text eol=lf
+install.sh text eol=lf
 
 # Docker 构建在 Linux 上读这两份:.dockerignore 每行带一个回车,模式就对不上,该挡的照样进镜像(2026-12-06 实测仓里的副本是 CRLF)。
 Dockerfile text eol=lf

@@ -1,14 +1,12 @@
-"""ops/deploy_verbatim_to_plugin.py — the hook it writes for the plugin checkout, run for real under bash.
+"""hook.sh — the UserPromptSubmit hook that runs on every prompt, run for real under bash with stand-ins.
 
-The hook is the one piece of compass that runs on every prompt, so its order of work is pinned here, with stand-ins
-for the two recall programs and for the daemon. What must hold: the original-text recall runs every turn, also
-inside the throttle window and also when the daemon does not answer (before 2026-12-06 evening the window check and
-the daemon probe exited the whole hook first, so ten minutes after any card recall nothing was injected at all);
-the card recall runs only when the original text had no hit, the window is over and the daemon answered; a card
-recall killed by the timeout leaves a stamp that lets the next try come one minute later, not ten; every turn that
-reaches the card recall leaves one line in the outcome log; deploying twice changes nothing.
+The hook is the one piece of compass that runs on every turn, so its order of work is pinned here: the original-text
+recall runs every turn, also inside the throttle window and also when the daemon does not answer (before 2026-12-06
+evening the window check and the daemon probe exited the whole hook first, so ten minutes after any card recall
+nothing was injected at all); the card recall runs only when the original text had no hit, the window is over and
+the daemon answered; a card recall killed by the timeout leaves a stamp that lets the next try come one minute
+later, not ten; every turn that reaches the card recall leaves one line in the outcome log.
 """
-import importlib.util
 import json
 import os
 import shutil
@@ -23,10 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-OLD_HOOK = REPO / "tests" / "fixtures" / "hook_before_verbatim_20261206.sh"
-_spec = importlib.util.spec_from_file_location("deploy_verbatim_under_test", REPO / "ops" / "deploy_verbatim_to_plugin.py")
-deploy = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(deploy)
+HOOK = REPO / "hook.sh"
 
 PROMPT = "常驻服务登记表里,公网召回入口怎么证明它活着"
 
@@ -64,7 +59,6 @@ def sandbox(tmp_path):
     plugin = tmp_path / "plugin"
     (plugin / "ops").mkdir(parents=True)
     (plugin / ".cache").mkdir()
-    shutil.copy(OLD_HOOK, plugin / "hook.sh")
     (plugin / "ops" / "verbatim_recall.py").write_text(VERBATIM_STAND_IN, encoding="utf-8", newline="\n")
     (plugin / "recall.py").write_text(CARDS_STAND_IN, encoding="utf-8", newline="\n")
     home = tmp_path / "home"
@@ -76,17 +70,13 @@ def sandbox(tmp_path):
     free.close()
 
     def build(daemon_port, timeout_s=3):
-        """Deploy into the sandbox and make the hook testable: a known interpreter, a short timeout, a chosen daemon port."""
-        sandbox_deploy()
-        text = (plugin / "hook.sh").read_text(encoding="utf-8")
+        """Put the shipped hook into the sandbox and make it testable: a known interpreter, a short timeout, a chosen daemon port."""
+        text = HOOK.read_bytes().decode("utf-8").replace("\r\n", "\n")
         text = text.replace('PYTHON=""\n', f'PYTHON="{posix(sys.executable)}"\n', 1)
         text = text.replace("_L3_TIMEOUT=45", f"_L3_TIMEOUT={timeout_s}", 1)
         text = text.replace("127.0.0.1',9876", f"127.0.0.1',{daemon_port}", 1)
         (plugin / "hook.sh").write_text(text, encoding="utf-8", newline="\n")
         return plugin / "hook.sh"
-
-    def sandbox_deploy():
-        return deploy.deploy_hook(plugin)
 
     def run(hit, cards="ok", stamp_age=None, session="s1"):
         if stamp_age is not None:
@@ -100,7 +90,7 @@ def sandbox(tmp_path):
         made = calls.read_text(encoding="utf-8").split()
         return done, made
 
-    return SimpleNamespace(plugin=plugin, build=build, deploy=sandbox_deploy, run=run, state=state, port=port, calls=calls)
+    return SimpleNamespace(plugin=plugin, build=build, run=run, state=state, port=port, calls=calls)
 
 
 class pong:
@@ -150,9 +140,8 @@ def outcomes(plugin):
 
 def test_original_text_runs_first_and_the_cards_are_not_asked_when_it_hits(sandbox):
     hook = sandbox.build(sandbox.port)                  # nothing listens there: the daemon stand-in is down
-    assert "verbatim" in hook.read_text(encoding="utf-8")
     done, made = sandbox.run(hit=True)
-    assert "nautilus-compass-verbatim" in done.stdout and "原话命中 qqq" in done.stdout
+    assert done.returncode == 0 and "nautilus-compass-verbatim" in done.stdout and "原话命中 qqq" in done.stdout
     assert made == ["verbatim"]
     assert not sandbox.state.exists() and outcomes(sandbox.plugin) == []
 
@@ -160,7 +149,7 @@ def test_original_text_runs_first_and_the_cards_are_not_asked_when_it_hits(sandb
 def test_inside_the_throttle_window_the_original_text_still_runs(sandbox):
     sandbox.build(sandbox.port)
     done, made = sandbox.run(hit=True, stamp_age=0)     # a card recall ran seconds ago
-    assert "节流窗内" in done.stdout and "nautilus-compass-verbatim" in done.stdout and done.returncode == 0
+    assert done.returncode == 0 and "节流窗内" in done.stdout and "nautilus-compass-verbatim" in done.stdout
     assert made == ["verbatim"]
 
 
@@ -168,9 +157,9 @@ def test_without_a_hit_the_cards_are_asked_and_leave_a_stamp_and_an_outcome(sand
     sandbox.build(sandbox.port)
     with pong(sandbox.port):
         done, made = sandbox.run(hit=False)
-    assert "卡片召回 stand-in" in done.stdout and made == ["verbatim", "cards"]
-    assert 0 <= stamp_age_seconds(sandbox.state) < 10
-    assert [row["rc"] for row in outcomes(sandbox.plugin)] == [0] and outcomes(sandbox.plugin)[0]["session"] == "s1"
+        assert done.returncode == 0 and "卡片召回 stand-in" in done.stdout and made == ["verbatim", "cards"]
+        assert 0 <= stamp_age_seconds(sandbox.state) < 10
+        assert [row["rc"] for row in outcomes(sandbox.plugin)] == [0] and outcomes(sandbox.plugin)[0]["session"] == "s1"
 
 
 def test_a_timed_out_card_recall_lets_the_next_try_come_a_minute_later(sandbox):
@@ -190,35 +179,7 @@ def test_a_timed_out_card_recall_lets_the_next_try_come_a_minute_later(sandbox):
 def test_a_daemon_that_does_not_answer_skips_the_cards_but_not_the_original_text(sandbox):
     sandbox.build(sandbox.port)                     # nothing listens on that port
     done, made = sandbox.run(hit=False)             # original text ran first and found nothing
-    assert "daemon 未就绪" in done.stdout and made == ["verbatim"] and not sandbox.state.exists()
-    assert done.returncode == 0 and outcomes(sandbox.plugin) == []        # the cards were never reached: nothing logged
+    assert done.returncode == 0 and "daemon 未就绪" in done.stdout and made == ["verbatim"] and not sandbox.state.exists()
+    assert outcomes(sandbox.plugin) == []           # the cards were never reached: nothing logged
     done, made = sandbox.run(hit=True)              # with a hit the daemon is not even asked
     assert "nautilus-compass-verbatim" in done.stdout and "daemon" not in done.stdout and made == ["verbatim"]
-
-
-def test_deploying_twice_changes_nothing(sandbox):
-    assert "rebuilt" in sandbox.deploy()
-    hook = sandbox.plugin / "hook.sh"
-    text = hook.read_text(encoding="utf-8")
-    assert "already" in sandbox.deploy()
-    assert hook.read_text(encoding="utf-8") == text
-    assert (sandbox.plugin / "hook.sh.bak-20261206-verbatim").read_text(encoding="utf-8") == OLD_HOOK.read_text(encoding="utf-8")
-
-
-def test_a_hook_that_drifted_from_what_this_script_writes_is_rebuilt(sandbox):
-    sandbox.deploy()
-    hook = sandbox.plugin / "hook.sh"
-    guard = 'if [ -z "${VH:-}" ] && [ -z "${CARDS_SKIP:-}" ]; then'
-    drifted = hook.read_text(encoding="utf-8").replace(guard, 'if [ -z "${VH:-}" ] || [ -z "${CARDS_SKIP:-}" ]; then', 1)
-    assert drifted != hook.read_text(encoding="utf-8")
-    hook.write_text(drifted, encoding="utf-8", newline="\n")
-    assert "rebuilt" in sandbox.deploy()                # compared with the template every time, never taken on trust
-    assert hook.read_text(encoding="utf-8") != drifted and hook.read_text(encoding="utf-8").count(guard) == 2
-
-
-def test_a_hook_without_the_expected_shape_is_left_alone(sandbox):
-    odd = sandbox.plugin / "hook.sh"
-    odd.write_text("#!/bin/bash\necho nothing to see\n", encoding="utf-8", newline="\n")
-    with pytest.raises(ValueError):
-        deploy.deploy_hook(sandbox.plugin)
-    assert odd.read_text(encoding="utf-8") == "#!/bin/bash\necho nothing to see\n"

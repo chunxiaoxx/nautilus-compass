@@ -41,5 +41,10 @@ if ($conn -and $conn.OwningProcess) {
 }
 
 if (-not (Test-Path $Pythonw)) { Write-Log "pythonw missing: $Pythonw"; exit 1 }
+# 与 daemon_start.sh 同一组环境(2026-12-08 补):9/15 起守护进程改由本脚本拉起,这三个变量没带上,
+# 本机的重排一直是关着的(recall 只有稠密序);daemon_start.sh 里那三行.export 从来没生效过。
+$env:COMPASS_PROD_RERANK = '1'
+$env:COMPASS_RERANK_REMOTE = '192.168.5.120:8401'   # Mac mini 上的重排服务(R561);Mac 关机时守护进程进冷却、用稠密序
+$env:COMPASS_RERANK_REMOTE_TIMEOUT = '4'
 Start-Process -FilePath $Pythonw -ArgumentList "`"$Dir\daemon.py`"" -WorkingDirectory $Dir -WindowStyle Hidden
 Write-Log 'started detached (pythonw)'
