@@ -15,6 +15,8 @@
    "check": {"type": "ssh_cloud", "command": "systemctl is-active compass-bge-daemon", "expect": "active"}},
   {"name": "云端 MCP 服务", "owner": "compass", "alive": "云机上 systemctl is-active compass-mcp-http 应为 active", "level": "red",
    "check": {"type": "ssh_cloud", "command": "systemctl is-active compass-mcp-http", "expect": "active"}},
+  {"name": "云端检出(主干,无本地改动)", "owner": "compass", "alive": "云机 ~/nautilus-compass 的被跟踪文件没有本地改动;读数里的提交号应与主干对得上(12/8 起 HEAD 挪到主干,云机自己的 main 分支留在 b2c28456 当回滚点;此前 10/24 起有 12 个只在云机上的提交,已打成包放在 ~/compass-ops/rollback-nautilus-compass-20261208/)", "level": "red",
+   "check": {"type": "ssh_cloud", "command": "cd ~/nautilus-compass && echo \"modified $(git status --porcelain --untracked-files=no | wc -l), at $(git log -1 --format=%h)\"", "expect": "modified 0"}},
   {"name": "A2A 每日核验定时任务", "owner": "compass", "alive": "云机 crontab 里 a2a_pilot_daily.sh 那一行在(12/7–12/20 每日 08:30)", "level": "red",
    "check": {"type": "ssh_cloud", "command": "crontab -l | grep -c a2a_pilot_daily.sh", "expect": "1"}},
   {"name": "验真转发端与临时路由已撤", "owner": "compass", "alive": "验真测试结束后 compass-verify-lab 应不在运行,nginx 站点里不应有 verify-lab", "level": "amber",
@@ -22,5 +24,7 @@
   {"name": "插件里的守护程序与仓库同版", "owner": "compass", "alive": "~/.claude/plugins/nautilus-compass/daemon.py 与仓库 daemon_v33.py 的内容指纹一致;不一致说明插件在跑旧版(仓库里一个月的修复没有)", "level": "amber",
    "check": {"type": "files_equal", "a": "~/.claude/plugins/nautilus-compass/daemon.py", "b": "daemon_v33.py"}},
   {"name": "Mac mini(记忆主库)", "owner": "compass", "alive": "192.168.5.120 的 22 端口(ssh)能建连;不用 ping——Mac 关机时同一地址可能有别的设备应答。关机期间入口靠回落,Mac 上的自动蒸馏与值守停着", "level": "info",
-   "check": {"type": "tcp", "host": "192.168.5.120", "port": 22, "timeout_s": 5}}
+   "check": {"type": "tcp", "host": "192.168.5.120", "port": 22, "timeout_s": 5}},
+  {"name": "Mac 上的 MCP 服务(入口主路)", "owner": "compass", "alive": "192.168.5.120 的 8097 端口能建连;公网入口优先走它,连不上才转云端", "level": "amber",
+   "check": {"type": "tcp", "host": "192.168.5.120", "port": 8097, "timeout_s": 5}}
 ]
