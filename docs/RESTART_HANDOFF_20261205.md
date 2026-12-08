@@ -362,3 +362,22 @@
 - 公网入口的主路自动切回 Mac 了[实测]:经公网入口握手回的是 `3.3.1-mac-scoped`、9 个工具,Mac 的 8097 从云机可达 401。登记表加了"Mac 上的 MCP 服务(入口主路)"一行,绿。
 - **Mac 上的值守 loop 轮龄 360 小时**(今早 09:30 审计席因此判 RED):Mac 回来了,loop 没在转。
 - **Mac 上的增量蒸馏任务 `com.nautilus.distill-incremental` 最近一次退出码 1**(跑过 11 次),日志位置没找到;Mac 的检出 `fff45765`(11/28)落后 104 个提交,有 6 个本地改动(`.codex/config.toml`、`AGENTS.md`、`CLAUDE.md`、`FRAME.yaml`、一个 launchd plist、一个运行时状态文件)。这三件都没动,等用户定——尤其换令牌那件(函 242823)现在可以办了,但吊销会让 Mac 上 `~/.claude.json` 那一处跟着失效,换什么要先说定。
+
+### 十之十三、12/8 下午:副本收敛第二段——插件目录改回主干的检出(14:20–14:50,实测通过)
+
+**先更正一个前提**:插件分支和主干**没有共同祖先**(主干的历史在公开时重写过),git 合并没有意义,只能按内容并。逐文件对照"插件分支自己加的行,主干里有没有":
+
+- 整份搬进主干(只此一份):`hook.sh`(主干里原是 25 行的旧壳;现在 136 行的正本就是它)、`daemon_start.sh`、`watch_daemon.cmd`、`ops/cleanup_orphans.py`、`ops/compass-mcp-http.service`、`ops/compass_tunnel.bat`、`ops/nginx/…sample`、`examples/mcp_configs/claude_code_http.json`、`scripts/smoke_http_mcp.py`、`docs/plans/2026-07-06-…fastmcp.md`。
+- 两处钩子收紧随测试搬进来:`stop_hook.py` 的 R444(drift 超时 5→2.5 秒、一次最多评 3 个新文件)、`mid_session_hook.py` 的 drift 节流(10 分钟一次)。`recall.py`、`mcp_server.py` 主干已经全有,不用搬。
+- `daemon.py` 两脉各写了一个远端重排客户端:主干的严格契约是 Mac 本机部署用的;插件的跨机老协议是笔记本经局域网用 Mac mini 8401(R453/R500/R561)。现在合在一个入口里,有同机那把令牌走严格契约,没有就走老协议;对端关机只试一次就回、按超时进冷却用稠密序,不去装本机的 CPU 重排模型。`tests/test_rerank_remote.py` 随之入库并加了一例。
+- 没搬的:插件 `daemon.py` 的 idle-unload(空闲卸模型,主干没有;卸了再装就是那 30 秒懒加载)、隧道脚本的两处未提交改动(NoNewWindow 调试变体)。
+- 部署脚本 `ops/deploy_verbatim_to_plugin.py` 退役;钩子的测试改成直接跑仓库里的 `hook.sh`(`tests/test_hook_order.py`,五种情形)。新增 `ops/plugin_drift.py`:插件目录里实际在跑的 23 个文件与仓库逐个比内容,登记表"插件运行的文件与仓库逐个一致"一行跑它——替换掉原先拿 daemon.py 去比 daemon_v33.py 的那一行(比错了对象)。
+
+**切换**:插件目录的 `main` 改指到主干(`87392de9`→随后的修复到 `850a3c86`),旧的 `feat/memory-gate-trio` 分支原样留着当回滚点;两处未提交的隧道脚本改动收进了 stash。为了腾出分支名,把 7 月的旧工作树 `nautilus-compass-memgate` 改成了游离 HEAD(文件和它的一个本地改动都没动)。从 GitHub 拉取太慢(断了两次),改从本机仓库取。
+
+**路上抓到的三处,都修了**:
+1. **本机的重排从 9/15 起一直是关着的。** 守护进程改由 `ops/detached_daemon_start.ps1` 拉起之后,`daemon_start.sh` 里那三行重排的环境变量没带过来——读运行中进程的环境证实三个变量都没设,recall 只有稠密序。补进启动脚本,也补进守护进程自己的配置源 `.cache/daemon_env`(R538:那个文件覆盖继承来的环境)。
+2. **远端嵌入被继承来的代理打死。** 守护进程的配置源里有 `COMPASS_EMBED_PROXY=http://192.168.5.120:8400`(10/14 起笔记本不跑本地 BGE,嵌入走 Mac mini),但我从交互 shell 里手动拉起时带进了 `HTTPS_PROXY=socks5h://…`,urllib 不认 socks、它的 no-proxy 又看不懂"192.168.*"——每一次召回都报 `query embed fail`。两处都堵上:嵌入端自建不带代理的 opener(`tests/test_embed_proxy_bypass.py` 先复现再修),启动脚本给守护进程清掉代理变量。重启后:预热 11.1 秒成功、三次召回 1.3–3.0 秒、环境里没有代理变量、日志里远端嵌入与重排都接上了(直接对 Mac 的 8401 调一次,ok,3.25 秒)。
+3. **登记表第一次全绿**(14 行)。
+
+**又查出一件要用户定的——云机每 30 分钟自动 `git pull origin main`**(`/etc/cron.d/nautilus-compass-sync`,另有每 15 分钟拉另一个目录 `nautilus-compass-cache` 的)。今天之前它一直在静默失败(云端分支分叉了),14:30 起生效了:主干每推一次,云机的文件 30 分钟内就跟上,**但服务不重启**——磁盘上的代码与进程里的代码从此不一致,哪天看门狗或内存守卫因为别的原因重启了服务,跑起来的就是没过发版门禁的主干最新版。要么把它改成只取不合并、部署时人工定提交再重启(我建议),要么接受"推主干等于部署"。另一个目录 `nautilus-compass-cache` 是什么、谁在用,还没查。
