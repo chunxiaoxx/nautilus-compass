@@ -26,6 +26,25 @@ if [ -z "$PYTHON" ]; then
     exit 0
 fi
 
+# R-2026-12-10 · MSYS 的 timeout 杀不动原生 Windows python(10/9 定谳同族坑),daemon 忙时
+# recall.py 挂住 → hook 超 harness 60s 上限、harness 杀掉 bash 后孤儿进程攥着输出管道
+# → 对话框卡在 "running hook" 数十分钟(2026-12-10 用户实报 40m)。改用 python
+# subprocess.run(timeout=) 当监督者:Windows 上超时走 TerminateProcess,对原生子进程
+# 有效。退出码 124 与 coreutils timeout 对齐,下游 rc=124 逻辑不变。
+_SUP='
+import subprocess, sys
+to = float(sys.argv[2])
+cmd = [sys.executable, sys.argv[1]] + sys.argv[3:]
+try:
+    r = subprocess.run(cmd, input=sys.stdin.read(), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=to)
+    sys.stdout.write(r.stdout)
+    sys.stderr.write(r.stderr)
+    sys.exit(r.returncode)
+except subprocess.TimeoutExpired:
+    sys.exit(124)
+'
+
 THROTTLE_MIN="${COMPASS_THROTTLE_MIN:-10}"
 INPUT="$(cat 2>/dev/null)"
 
@@ -74,7 +93,7 @@ try:
 except Exception:
     pass' 2>/dev/null)
     if [ "${#VQ}" -ge 8 ]; then                     # 泛泛的短提示("继续""好的")不查原文,照旧走卡片
-        VH=$(timeout 20 "$PYTHON" "$PLUGIN_DIR/ops/verbatim_recall.py" "$VQ" --top 3 --days 90 --min-coverage 0.6 --source all 2>/dev/null | sed -n '3,$p')
+        VH=$(printf '%s' "$INPUT" | "$PYTHON" -c "$_SUP" "$PLUGIN_DIR/ops/verbatim_recall.py" 20 "$VQ" --top 3 --days 90 --min-coverage 0.6 --source all 2>/dev/null | sed -n '3,$p')
         if [ -n "$VH" ]; then
             echo "[nautilus-compass-verbatim · 过去 90 天里说过的原话(带出处,打开核对)]"
             echo "$VH"
@@ -114,9 +133,9 @@ if [ -z "${VH:-}" ] && [ -z "${CARDS_SKIP:-}" ]; then
 # 预算:2s(ping)+45s(recall)+开销 < 60s harness 限。rc=124 才提示,其余失败保持静默 fail-soft。
 _L3_TIMEOUT=45
 if [ -n "$INPUT" ]; then
-    printf '%s' "$INPUT" | timeout "$_L3_TIMEOUT" "$PYTHON" "$PLUGIN_DIR/recall.py" 2>/dev/null
+    printf '%s' "$INPUT" | "$PYTHON" -c "$_SUP" "$PLUGIN_DIR/recall.py" "$_L3_TIMEOUT" 2>/dev/null
 else
-    timeout "$_L3_TIMEOUT" "$PYTHON" "$PLUGIN_DIR/recall.py" 2>/dev/null
+    "$PYTHON" -c "$_SUP" "$PLUGIN_DIR/recall.py" "$_L3_TIMEOUT" < /dev/null 2>/dev/null
 fi
 rc=$?
 # 2026-12-06(平台实测后来函,附测过的补丁): recall.py 开跑前就写节流戳;超时被杀后戳还在,之后十分钟不再尝试。
