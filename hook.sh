@@ -86,13 +86,42 @@ fi
 # 仓库自身文档)里找出说过的原话,带出处。只收覆盖率≥0.6 的命中,免得长提示只沾一个常用词就注入。
 # 词法检索、不吃模型、不吃 daemon;20 秒兜底。
 VH=""
+# R-2026-12-11 · verbatim 短节流窗(用户批):实测每轮 14-25s,同 session 窗内跳过。
+# 默认 3 分钟,COMPASS_VERBATIM_THROTTLE_MIN 覆盖,0=恢复 12-06"每轮都查"原定调。
+# 依赖卡片节流算出的 SAFE(COMPASS_THROTTLE_MIN=0 时 SAFE 为空→节流自动失效,同回原样)。
+# 戳在过了≥8字检查之后、执行之前预置——短提示不烧窗,超时也节流。
+VT_MIN="${COMPASS_VERBATIM_THROTTLE_MIN:-3}"
+VT_SKIP=""
+VSTATE=""
+if [ "$VT_MIN" != "0" ] && [ "$VT_MIN" -gt 0 ] 2>/dev/null && [ -n "$SAFE" ]; then
+    VSTATE="$HOME/.cache/compass_hook_throttle/${SAFE}_vb.json"
+    VLAST=""
+    if [ -f "$VSTATE" ]; then
+        IFS= read -r VLINE < "$VSTATE" 2>/dev/null
+        VLAST="${VLINE#*\"ts\"}"
+        VLAST="${VLAST#*:}"
+        VLAST="${VLAST%%,*}"
+        VLAST="${VLAST//[^0-9.]/}"
+    fi
+    if [ -n "$VLAST" ]; then
+        VAGE=$(( ${EPOCHSECONDS:-$(date +%s)} - ${VLAST%.*} ))
+        VREM=$((VT_MIN * 60 - VAGE))
+        if [ "$VREM" -gt 0 ] 2>/dev/null; then
+            VT_SKIP=1
+        fi
+    fi
+fi
 if [ -f "$PLUGIN_DIR/ops/verbatim_recall.py" ] && [ -n "${INPUT:-}" ]; then
     VQ=$(printf '%s' "$INPUT" | "$PYTHON" -c 'import json,sys
 try:
     print((json.load(sys.stdin).get("prompt") or "")[:160].replace("\n"," ").replace("\r"," "))
 except Exception:
     pass' 2>/dev/null)
-    if [ "${#VQ}" -ge 8 ]; then                     # 泛泛的短提示("继续""好的")不查原文,照旧走卡片
+    if [ -z "$VT_SKIP" ] && [ "${#VQ}" -ge 8 ]; then    # 泛泛的短提示("继续""好的")不查原文,照旧走卡片;窗内也跳
+        if [ -n "$VSTATE" ]; then
+            mkdir -p "$HOME/.cache/compass_hook_throttle" 2>/dev/null
+            printf '{"ts": %s}' "${EPOCHSECONDS:-$(date +%s)}" > "$VSTATE" 2>/dev/null
+        fi
         VH=$(printf '%s' "$INPUT" | "$PYTHON" -c "$_SUP" "$PLUGIN_DIR/ops/verbatim_recall.py" 20 "$VQ" --top 3 --days 90 --min-coverage 0.6 --source all 2>/dev/null | sed -n '3,$p')
         if [ -n "$VH" ]; then
             echo "[nautilus-compass-verbatim · 过去 90 天里说过的原话(带出处,打开核对)]"
