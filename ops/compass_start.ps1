@@ -31,10 +31,15 @@ $script:CompassProjectPaths = @{
     "zen"        = "C:\Users\chunx\quantum-buddha-project"
     "zenmind"    = "C:\Users\chunx\quantum-buddha-project"
     "chunx"      = "C:\Users\chunx"
-    "compass"    = "C:\Users\chunx"
-    "hr"         = "C:\Users\chunx"
-    "agent"      = "C:\Users\chunx\Projects\nautilus-v5"
-    "superagent" = "C:\Users\chunx\Projects\nautilus-v5"
+    "compass"    = "C:\Users\chunx\Projects\nautilus-compass"
+    "hr"         = "C:\Users\chunx\Projects\caishen-ai"
+    "agent"      = "C:\Users\chunx\nautilus-v5"
+    "superagent" = "C:\Users\chunx\nautilus-v5"
+    "fde"        = "C:\Users\chunx\Projects\nautilus-fde-phase3"
+    "zhonghui"   = "C:\Users\chunx\Documents\_中汇科创维权_归档"
+    "weiquan"    = "C:\Users\chunx\Documents\_中汇科创维权_归档"
+    "yushen"     = "C:\Users\chunx\Documents\豫深资本赋能活动-202608"
+    "flywheel"   = "C:\Users\chunx\Projects\nautilusflywheel"
 }
 
 $script:CompassCloudPort = 9877
@@ -125,7 +130,8 @@ function cstart {
     [CmdletBinding()]
     param(
         [Parameter(Position=0)]
-        [string]$Project = "nautilus"
+        [string]$Project = "nautilus",
+        [switch]$Happy
     )
 
     if ($Project -eq "paths" -or $Project -eq "list") {
@@ -155,8 +161,13 @@ function cstart {
     Write-Host "[compass] cd $dir" -ForegroundColor DarkGray
     Set-Location $dir
 
-    Write-Host "[compass] launching Claude Code (type /resume to continue last session)" -ForegroundColor Green
-    & claude --dangerously-skip-permissions
+    if ($Happy) {
+        Write-Host "[happy] launching Happy remote + bypass perms (type /resume to continue)" -ForegroundColor Green
+        & happy --yolo
+    } else {
+        Write-Host "[compass] launching Claude Code (type /resume to continue last session)" -ForegroundColor Green
+        & claude --dangerously-skip-permissions
+    }
 }
 
 # Optional alias if `cstart` is too generic for you
@@ -172,10 +183,18 @@ Set-Alias -Name ccc -Value cstart -Description "Compass Cloud Claude shortcut"
 # `claude --dangerously-skip-permissions`. Type /resume after launch.
 # ────────────────────────────────────────────────────────────────────
 
-function nautilus { cstart nautilus }
-function venture  { cstart vdr      }
-function zen      { cstart zen      }
-function chunx    { cstart chunx    }
-function hr       { cstart hr       }
-function agent    { cstart agent    }
+# 2026-12-10 恢复:12-08 工作树从 feat/memory-gate-trio 切到 main 时丢了完整函数集,从 feat 版原样移植
+function fde      { cstart fde      -Happy }
+function nautilus { cstart nautilus -Happy }
+function vdr      { cstart vdr      -Happy }
+function venture  { cstart vdr      -Happy }
+function zen      { cstart zen      -Happy }
+function chunx    { cstart chunx    -Happy }
+function hr       { cstart hr       -Happy }
+function agent    { cstart agent    -Happy }
+function compass  { cstart compass  -Happy }
+function zhonghui { cstart zhonghui -Happy }
+function weiquan  { cstart zhonghui -Happy }
+function yushen   { cstart yushen   -Happy }
+function flywheel { cstart flywheel -Happy }
 
