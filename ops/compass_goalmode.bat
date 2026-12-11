@@ -1,6 +1,7 @@
 @echo off
-rem GOAL_SSOT 目标模式心跳 · 每小时执法(recall 探活 + 合约到期扫描),红灯自动写 obs 广播
+rem GOAL_SSOT goal-mode heartbeat - hourly enforcement (recall probe + contract expiry scan)
+rem NOTE: keep this file ASCII-only (cmd.exe multi-byte parsing is not reliable here).
 :loop
-start "" /min "C:\Users\chunx\Projects\nautilus-compass\.venv\Scripts\python.exe" "C:\Users\chunx\Projects\nautilus-compass\tools\compass_goal_heartbeat.py"
-timeout /t 3600 /nobreak >nul
+start "" /min "C:\Users\chunx\Projects\nautilus-compass\.venv\Scripts\pythonw.exe" "C:\Users\chunx\Projects\nautilus-compass\tools\compass_goal_heartbeat.py"
+ping -n 3601 127.0.0.1 >nul
 goto loop
