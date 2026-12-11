@@ -392,3 +392,13 @@
 - **OGE 状态呈报**:平台自动投来一封(243271),已按三段式回(243278)。平台信箱清零。
 - **审计席一轮(21:51)**:只剩两项黄,都是别家的事——治理欠账 M1-M3(平台的)、云上 soul 自改连败 13/5 已暂停(soul 的,从早上的 9 升到 13)。
 - **Mac 检出还是第五份**(fff45765,落后 104,7 个本地改动,其中 `.codex/config.toml` 现在装着新令牌):并回主干要另开一步——先把除 `.codex/` 之外的本地改动收进分支,再快进,再把守护进程的 plist 那份本地改动放回;`.codex/config.toml` 在主干已不跟踪,快进时 git 会因为本地改动拒绝覆盖,正好保住。
+
+### 十之十五、12/11:五份副本收敛收官——Mac 检出落到主干 1d70b331(脱离式,不是快进)
+
+- **今天的对面多了两条线**:主干在 12/10–12/11 被 B 线(插件目录检出里的会话)推进到 c197b3e4 并回(磁盘 ASCII 化、compass_start.ps1 修死路径、FRAME.yaml/plist 随合并取 A 线版),与笔记本审计线(7bd5b379,12/9–12/11 五个审计提交)分叉;合并成 7dc897b6,钩子五情形测试跟上 12/11 verbatim 短节流窗新契约(8cb0be28,5 passed,CI 绿)。今天审计席的两项 RED 都已清:插件漂移 23 个文件逐字节一致;云机检出 8cb0be28、dirty 0(4 个"modified"是 mode 位残影,chmod 回树里记的位即愈)、四服务 active、入口本机与公网均 401。
+- **Mac 检出已不是 fff45765**:12/10 Mac Codex 会话建了分支 `codex/codex-reliability-20261210` 并提交 8c300c77(docs:两份诊断文档 + `.codex/config.toml` 改动),与主干 merge-base 停在 fff45765——同插件目录 12/8 的局面,没有共同祖先,快进不可行。
+- **并回动作用脱离式切换**(同云机 12/8 配方):`git checkout --detach refs/remotes/bundle/main`(经增量包 fff45765..main,scp 传包)。切换前逐项验过:三个脏文件(FRAME.yaml/plist/incremental_distill.py,12/8 对齐 A 线版)对目标树内容零差异(仅 CRLF 字节差异,checkout 保守检查不过,用 `-f`,已核除这三个外无其他改动、9 个未跟踪路径与主干树零冲突);切换后 `.codex/config.toml` 被删(它在 8c300c77 里跟踪、主干不收),从切前备份 `/tmp/codex-config-backup-20261211.toml` 回填(655 字节,0600,内容不外泄)。
+- **Mac 分支唯一独有内容已抢救**:8c300c77 里的 `docs/REVIEW_DIALOGS_20261208.md`(95 行,Codex 容量拒绝 531 次/CLI 版本分叉/MCP 401/12-10 代理 US03→AUTO 止血全记录)并回主干(1d70b331);handoff 副本里的两段增量与它重复,在主干 `RESTART_HANDOFF_MAC_20261208.md` 末尾以指针接续。`.codex/config.toml` 那段 diff 不并(凭证载体)。
+- **切换后读数**:HEAD 1d70b331 = bundle/main,跟踪文件 dirty 0;venv 导入 SERVER_VERSION=3.3.3;127.0.0.1:8097 握手 401;守护进程 9876 ok/pong。**未重启任何 Mac 服务**(12/8 交接的闸仍关)。注意:12/8 读的守护进程 pid 2314 已不存在,现役 pid=1646、已跑 1 天 1 小时(12/10 起,Mac Codex 会话那轮的产物,早于本次切换),来源仍是插件副本——运行时 authority=fail 维持,受控重启仍待授权。
+- **Mac 留守**:回滚分支 `codex/codex-reliability-20261210`(8c300c77)原地保留;两个 11/27–28 的旧 stash 未动;9 个未跟踪文件(hooks.json.disabled×2、RESTART_HANDOFF_20261130、verifypack 两份 EXTERNAL_REPRO、loop 的 STOP/CHAIN_ALERT/canary 草稿)原地保留,未跟踪文件与主干树无路径冲突。解包 `/tmp/main.bundle` 用完未删(临时目录,自清)。
+- **副本收敛记账**:五份副本的"检出对主干"四份已齐(笔记本 main、笔记本插件目录=主干检出、云机 detached 1d70b331、Mac detached 1d70b331);第五份=发布面(PyPI/npm/注册表),不属 git 检出。遗留一项组织级:nautilus-core 的 AGENTS.md 目录哈希三处不一致(笔记本 b9449ee1 / Mac ef6c8b62 / 本仓注释 36ac4fb3),属 nautilus-core 框,不在本仓修。Mac 的插件目录旧 recall.py/mcp_server.py 与仓库的分叉(12/8 交接登记)维持原状,待授权受控重启一并处理。
