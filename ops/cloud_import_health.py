@@ -3,7 +3,7 @@
 [实测] 背景:12/10 云机 ubuntu 的 Python 用户站点目录(~/.local/lib/python3.10/site-packages)被整棵删除,
 按另一份依赖清单重装,compass 独有的四个包(mcp、psutil、rank_bm25、inotify_simple)不在那份清单里。
 三个在跑的服务(嵌入守护进程、8097、9877)靠内存里的旧包照常应答,端口探活全是绿的;一旦重启就起不来。
-同一天 8770 网关补位的一个 worker 恰在目录不存在时启动,导入路径里没有用户站点,登录 39 小时里
+同一天 8770 网关补位的一个 worker 恰在目录不存在时启动,导入路径里没有用户站点,登录 20 小时里
 598 次回 500。
 
 做法:对 /etc/systemd/system/compass*.service 与 crontab 里的每个 Python 入口,沿本仓模块的导入图
