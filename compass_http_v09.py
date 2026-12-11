@@ -45,6 +45,15 @@ except ImportError:
     sys.stderr.write("compass_http_v09 needs fastapi · run: pip install 'fastapi[standard]'\n")
     sys.exit(1)
 
+# 2026-12-11: jose 从函数体内提到顶层。此前藏在这四个调用点(auth_user / oauth token /
+# _issue_jwt / drift_check),环境缺包的 worker 照常起、照常应答,登录 20 小时里 598 次
+# 回 500 才被发现。顶层导入让起不来的 worker 当场暴露,而不是带病服务。
+try:
+    from jose import JWTError, jwt
+except ImportError:
+    sys.stderr.write("compass_http_v09 needs python-jose · run: pip install 'python-jose[cryptography]'\n")
+    sys.exit(1)
+
 DB_PATH = Path(os.environ.get("COMPASS_DB_PATH", "/var/lib/compass/compass.db"))
 JWT_SECRET = os.environ.get("NAUTILUS_JWT_SECRET", "dev-secret-rotate-in-prod")
 REGION = os.environ.get("COMPASS_REGION", "cn-shanghai")
@@ -430,11 +439,14 @@ def auth_user(authorization: Optional[str] = Header(None),
     """
     if authorization and authorization.startswith("Bearer "):
         try:
-            from jose import jwt
             payload = jwt.decode(authorization[7:], JWT_SECRET, algorithms=["HS256"])
-            uid = payload["user_id"]
-        except Exception as e:
+        except JWTError as e:
+            # 2026-12-11:只把令牌自身的问题映射成 401;其余异常(如环境缺包)冒泡成
+            # 500——此前 `except Exception` 把导入失败吞成 401,诊断被引向令牌。
             raise HTTPException(401, f"invalid JWT: {e}")
+        uid = payload.get("user_id")
+        if not uid:
+            raise HTTPException(401, "token has no user_id")
         if x_user_id and x_user_id != uid:
             raise HTTPException(401, "X-User-ID does not match token identity")
         return uid
@@ -725,7 +737,6 @@ def oauth_token(code: str, code_verifier: str, client_id: str,
     del _pkce_codes[code]
 
     # Issue access token (shorter than user token · 24h)
-    from jose import jwt
     with db() as conn:
         u = conn.execute("SELECT region FROM users WHERE user_id = ?",
                          (user_id,)).fetchone()
@@ -817,7 +828,6 @@ def _placeholder_keep_fmt():
 
 
 def _issue_jwt(user_id: str, region: str) -> str:
-    from jose import jwt
     return jwt.encode({
         "user_id": user_id,
         "region": region,
@@ -950,10 +960,9 @@ def drift_check(
     user_id = x_tenant_id or x_user_id  # 仅为一致性保留,不再单独授权
     if authorization and authorization.startswith("Bearer "):
         try:
-            from jose import jwt
             payload = jwt.decode(authorization[7:], JWT_SECRET, algorithms=["HS256"])
             user_id = payload.get("user_id") or user_id
-        except Exception:
+        except JWTError:
             raise HTTPException(401, "invalid JWT")
     else:
         raise HTTPException(401, "auth required (Bearer JWT)")
