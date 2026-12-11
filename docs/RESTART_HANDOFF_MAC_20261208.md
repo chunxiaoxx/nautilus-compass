@@ -59,3 +59,7 @@
 .venv/bin/python -m pytest -q tests/test_v14_auth_boundary.py
 python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",9876),3); s.sendall(b"{\"action\":\"ping\"}\n"); print(s.recv(4096).decode())'
 ```
+
+## 后续增量（未并入本档）
+
+- 2026-12-08 晚 Codex 运行链路复核（CLI 版本分叉、531 次模型容量拒绝、MCP 401）与 2026-12-10 代理链路止血（mihomo PROXY 组 US03→AUTO）见同日回顾卡 [REVIEW_DIALOGS_20261208.md](REVIEW_DIALOGS_20261208.md) 第 58–86 行；这两段增量原写在 Mac 分支的本档副本里，2026-12-11 并回主干时改以本指针接续。
