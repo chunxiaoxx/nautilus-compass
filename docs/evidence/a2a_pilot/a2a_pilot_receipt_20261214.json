@@ -1,0 +1,15 @@
+{
+ "bundle": "a2a_readonly_2026-12-14.json",
+ "bundle_sha256": "2abf43803e97de9adbbe3ac0f494d4b22d689fb879cb7208c871c76088093d24",
+ "key_id": "186c8a1066086600",
+ "program_sha256": "c97c2ba1fdf4bf477e28e7ea511f8f42dc3f0cc05f3bd64b5b8818fb983d8e5c",
+ "program_version": "1.0.0",
+ "public_key": "31cdabc630491a52e2fecfec5438b4a0451348570bfcfd0775085cc8007114b3",
+ "run_id": "a2a-readonly-20261214T003003Z",
+ "schema": "nautilus-compass.a2a-pilot-receipt/1",
+ "signature": "if/N8P4YsqqB/cd9TrPCagxNBdRk8p9gMULwkJywntXilM70mgITod+q/H7qAZpRHsV6yIx35uWFMfGzy0pADA==",
+ "signed_at": "2026-12-14T00:30:09Z",
+ "signer": "nautilus-compass cloud runner",
+ "verdict": "PASS",
+ "verify_command": "python ops/a2a_receipt.py verify --receipt a2a_pilot_receipt_20261214.json --bundle a2a_readonly_2026-12-14.json --key docs/evidence/a2a_pilot/keys/a2a_pilot_ed25519_public.json"
+}
