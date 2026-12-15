@@ -55,7 +55,13 @@ VERSION, SCHEMA, KEY_SCHEMA = "1.0.0", "nautilus-compass.a2a-pilot-receipt/1", "
 SIGNER = "nautilus-compass cloud runner"
 PRIVATE_NAME, PUBLIC_NAME = "a2a_pilot_ed25519_private.pem", "a2a_pilot_ed25519_public.json"
 PUBLIC_KEY_REPO_PATH = "docs/evidence/a2a_pilot/keys/" + PUBLIC_NAME
-VERIFY_COMMAND = "python ops/a2a_receipt.py verify --receipt {receipt} --bundle {bundle} --key " + PUBLIC_KEY_REPO_PATH
+# 2026-12-15: the first signed receipts named the receipt and the bundle by bare file name, so the line
+# printed inside them did not run as written. It is now written to run verbatim from the root of the
+# repository that publishes them. verify_command is not part of the signed statement, so receipts
+# signed before this change still verify.
+PUBLISHED_DIR = "docs/evidence/a2a_pilot"
+VERIFY_COMMAND = ("python ops/a2a_receipt.py verify --receipt " + PUBLISHED_DIR + "/{receipt} --bundle "
+                  + PUBLISHED_DIR + "/{bundle} --key " + PUBLIC_KEY_REPO_PATH)
 BUNDLE_NAME = re.compile(r"^a2a_readonly_(\d{4})-(\d{2})-(\d{2})\.json$")
 STATEMENT_KEYS = ("bundle", "bundle_sha256", "key_id", "program_sha256", "program_version", "run_id",
                   "schema", "signed_at", "signer", "verdict")

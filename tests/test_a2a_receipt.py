@@ -331,3 +331,24 @@ def test_cli_exit_codes(tmp_path):
                     "--out", str(tmp_path / "again.json"))
     assert nokey.returncode == 2 and "nokey.pem" in nokey.stderr and not (tmp_path / "again.json").exists()
     assert run_cli("verify").returncode == 2
+
+
+def test_the_verify_command_in_a_receipt_runs_as_written_from_the_repository_root(tmp_path, keys):
+    """2026-12-15: the first signed receipts (Dec 14, 15) named the receipt and the bundle without
+    their directory, so the line printed inside the receipt did not run as written. From the
+    repository root it must work verbatim."""
+    layout = tmp_path / "repo"
+    published = layout / ar.PUBLIC_KEY_REPO_PATH
+    published.parent.mkdir(parents=True)
+    (layout / "ops").mkdir()
+    (layout / "ops" / "a2a_receipt.py").write_bytes((REPO / "ops" / "a2a_receipt.py").read_bytes())
+    published.write_bytes(Path(keys["public"]).read_bytes())
+    bundle = make_bundle(published.parent.parent)
+    receipt_path = ar.sign(bundle, keys["private"])
+    command = json.loads(receipt_path.read_text(encoding="utf-8"))["verify_command"]
+
+    assert command.startswith("python ops/a2a_receipt.py verify ")
+    done = subprocess.run([sys.executable, *command.split()[1:]], cwd=layout,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+
+    assert done.returncode == 0 and "VALID" in done.stdout, done.stdout + done.stderr
