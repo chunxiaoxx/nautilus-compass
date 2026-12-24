@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""云机留一行事实(2026-12-24)。
+
+[背景] 云机日志上限 500M,只够留约 17 小时。一个月里三次调查被它卡住(环境何时被清、坏 worker 几点起、嵌入服务
+为何在 12/21 重启),每次都是事发时没人看、想查时已经没了。
+
+做法:crontab 每 6 小时跑一次,把四个服务的状态、启动时间与重启次数,网关的请求与错误计数(来自
+gateway_journal_health.py),/compass/health 的读数,两块盘的用量,写成一行 key=value 追加到数据盘上的 facts.tsv。
+某个服务的启动时间比上一次变了,就把该单元还留着的日志导出一份到 events/(疑似凭据的值打码)。
+
+用法(云机 ~/nautilus-compass 里):python3 ops/cloud_facts_cron.py
+输出目录默认 /data/compass-facts,可用环境变量 COMPASS_FACTS_DIR 覆盖。
+退出码 0=四个服务都 active,1=有服务不在 active(这一行照样写下来),2=没写成。只读系统,只写自己的输出目录。
+"""
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+UNITS = ("compass", "compass-mcp-http", "compass-mcp-tcp", "compass-bge-daemon")
+GATEWAY_KEYS = ("req", "5xx", "login_ok", "login_rej", "login_err", "nomod", "tb", "first", "last")
+FACT_ORDER = (("ts",) + tuple(f"{unit}_{key}" for unit in UNITS for key in ("state", "since", "restarts"))
+              + tuple(f"gw_{key}" for key in GATEWAY_KEYS)
+              + ("health_ok", "health_tier", "health_degraded", "health_unreachable", "root_used_pct", "data_used_pct"))
+HEADER = "# compass cloud facts · one key=value line per run of ops/cloud_facts_cron.py · since 2026-12-24"
+HEALTH_URL = "http://127.0.0.1:8770/compass/health"
+STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
+CREDENTIAL = re.compile(r"(Bearer\s+)(?!<masked>)\S+"
+                        r"|((?:token|secret|password|passwd|api[_-]?key)\s*[=:]\s*)(?!<masked>)\S+", re.IGNORECASE)
+
+_spec = importlib.util.spec_from_file_location("gateway_journal_health", Path(__file__).resolve().parent / "gateway_journal_health.py")
+gjh = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gjh)
+
+
+def format_facts(facts: dict) -> str:
+    """One line, time first, fixed key order; keys that are not in the order yet go last, sorted."""
+    keys = [key for key in FACT_ORDER if key in facts] + sorted(key for key in facts if key not in FACT_ORDER)
+    return " ".join(f"{key}={facts[key]}" for key in keys)
+
+
+def detect_restarts(previous: dict, facts: dict) -> list[tuple[str, str]]:
+    """Services whose start time is not what the previous run saw. Nothing to compare with on the first run."""
+    since = (previous or {}).get("since", {})
+    return [(unit, facts[f"{unit}_since"]) for unit in UNITS
+            if since.get(unit) and facts.get(f"{unit}_since") not in (None, "-", since[unit])]
+
+
+def mask(line: str) -> str:
+    """Replace the value of anything that looks like a bearer token, token, secret, password or api key."""
+    return CREDENTIAL.sub(lambda hit: (hit.group(1) or hit.group(2)) + "<masked>", line)
+
+
+def parse_health(text: str) -> dict:
+    try:
+        doc = json.loads(text)
+        components = doc["components"]
+        down = sorted(name for name, state in components.items() if not (isinstance(state, dict) and state.get("reachable")))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"health_ok": None, "health_tier": "?", "health_degraded": "unreadable", "health_unreachable": "?"}
+    return {"health_ok": bool(doc.get("ok")), "health_tier": doc.get("tier") or "?",
+            "health_degraded": ",".join(doc.get("degraded_reasons") or []) or "-",
+            "health_unreachable": ",".join(down) or "-"}
+
+
+def parse_unit(text: str) -> dict:
+    """`systemctl show -p ActiveState -p ActiveEnterTimestamp -p NRestarts` for one unit."""
+    fields = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+    hit = STAMP.search(fields.get("ActiveEnterTimestamp", ""))
+    return {"state": fields.get("ActiveState", "unknown"), "since": hit.group(0).replace(" ", "T") if hit else "-",
+            "restarts": int(fields.get("NRestarts", "0") or 0)}
+
+
+def append(path: Path, line: str, header: str | None = None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not path.exists() or path.stat().st_size == 0
+    with open(path, "a", encoding="utf-8", newline="\n") as handle:
+        if fresh and header:
+            handle.write(header.rstrip("\n") + "\n")
+        handle.write(line.rstrip("\n") + "\n")
+
+
+def load_state(out_dir: Path) -> dict:
+    try:
+        return json.loads((out_dir / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(out_dir: Path, state: dict) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "state.json").write_text(json.dumps(state, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+
+
+def run(out_dir, collect_fn=None, now=None, event_fn=None) -> int:
+    out_dir, now, event_fn = Path(out_dir), now or _now, event_fn or export_event
+    facts = dict((collect_fn or collect)(), ts=now())
+    previous = load_state(out_dir)
+    append(out_dir / "facts.tsv", format_facts(facts), HEADER)
+    for unit, since in detect_restarts(previous, facts):
+        event_fn(unit, since, out_dir)
+        append(out_dir / "events.log", f"ts={facts['ts']} unit={unit} since={since}", HEADER)
+    save_state(out_dir, {"since": {unit: facts.get(f"{unit}_since") for unit in UNITS}})
+    return 0 if all(facts.get(f"{unit}_state") == "active" for unit in UNITS) else 1
+
+
+def collect() -> dict:
+    facts = {}
+    for unit in UNITS:
+        for key, value in unit_state(unit).items():
+            facts[f"{unit}_{key}"] = value
+    for key, value in gateway_counts().items():
+        facts[f"gw_{key}"] = value
+    facts.update(parse_health(fetch_health()))
+    facts["root_used_pct"], facts["data_used_pct"] = used_pct("/"), used_pct("/data")
+    return facts
+
+
+def unit_state(unit: str) -> dict:
+    done = subprocess.run(["systemctl", "show", unit, "-p", "ActiveState", "-p", "ActiveEnterTimestamp", "-p", "NRestarts"],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+    return parse_unit(done.stdout)
+
+
+def gateway_counts() -> dict:
+    done = subprocess.run(["journalctl", "-u", "compass", "--since", "-26h", "--no-pager", "-o", "short-iso"],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+    return gjh.summarize(io.StringIO(done.stdout))
+
+
+def fetch_health() -> str:
+    from urllib.request import urlopen
+    try:
+        with urlopen(HEALTH_URL, timeout=5) as response:
+            return response.read().decode("utf-8", errors="replace")
+    except Exception:  # noqa: BLE001 — the gateway being unreachable is a fact to write down, not a crash
+        return ""
+
+
+def used_pct(path: str) -> int:
+    total = shutil.disk_usage(path)
+    return round(total.used * 100 / (total.used + total.free))
+
+
+def event_name(unit: str, since: str) -> str:
+    """No colons in file names: the cloud accepts them, Windows does not, and tests run on both."""
+    return f"{unit}--{since.replace(':', '')}.log"
+
+
+def export_event(unit: str, since: str, out_dir) -> Path:
+    """Keep whatever the journal still holds for a service that has just (re)started, credentials masked."""
+    target = Path(out_dir) / "events" / event_name(unit, since)
+    if target.exists():
+        return target
+    done = subprocess.run(["journalctl", "-u", unit, "--since", "-27h", "--no-pager", "-o", "short-iso"],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    body = "".join(mask(line) + "\n" for line in done.stdout.splitlines())
+    target.write_text(f"# {unit}: the 27h of journal kept when a new start at {since} was noticed · credentials masked\n"
+                      + body, encoding="utf-8", newline="\n")
+    return target
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def main() -> int:
+    try:
+        return run(Path(os.environ.get("COMPASS_FACTS_DIR", "/data/compass-facts")))
+    except Exception as exc:  # noqa: BLE001 — a cron must not die without leaving a trace in its log
+        sys.stderr.write(f"cloud facts cron failed: {type(exc).__name__}: {exc}\n")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

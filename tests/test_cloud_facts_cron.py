@@ -1,0 +1,110 @@
+"""ops/cloud_facts_cron.py — 云机每天留一行事实(2026-12-24)。
+
+背景:云机日志上限 500M,只够留约 17 小时。一个月里三次调查被它卡住(环境何时被清、坏 worker 几点起、嵌入服务
+为何在 12/21 重启),每次都是事发时没人看、想查时已经没了。这个脚本由 crontab 每 6 小时跑一次,把四个服务的
+启动时间与重启次数、网关的请求与错误计数、/compass/health 的读数、两块盘的用量写成一行 key=value,追加到数据盘。
+服务重新启动过,就把该单元还留着的日志导出一份(疑似凭据的值打码)。
+"""
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "ops"))
+
+import cloud_facts_cron as cfc  # noqa: E402
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, REPO / "ops" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def facts(bge_since="2026-12-11T23:45:10", bge_state="active"):
+    return {"compass_state": "active", "compass_since": "2026-12-11T23:45:02", "compass_restarts": 0,
+            "compass-mcp-http_state": "active", "compass-mcp-http_since": "2026-12-08T14:01:00", "compass-mcp-http_restarts": 0,
+            "compass-mcp-tcp_state": "active", "compass-mcp-tcp_since": "2026-12-11T23:46:00", "compass-mcp-tcp_restarts": 0,
+            "compass-bge-daemon_state": bge_state, "compass-bge-daemon_since": bge_since, "compass-bge-daemon_restarts": 1,
+            "gw_req": 1176, "gw_5xx": 0, "gw_first": "2026-12-23T17:07", "gw_last": "2026-12-24T13:50",
+            "health_ok": True, "health_tier": "primary", "health_degraded": "-", "root_used_pct": 88, "data_used_pct": 47}
+
+
+def test_the_facts_line_starts_with_the_time_and_keeps_a_stable_order():
+    line = cfc.format_facts(dict(facts(), ts="2026-12-24T14:00:00+0800"))
+    assert line.startswith("ts=2026-12-24T14:00:00+0800 compass_state=active compass_since=2026-12-11T23:45:02 compass_restarts=0 ")
+    assert "gw_req=1176 gw_5xx=0" in line and "health_ok=True" in line and "root_used_pct=88" in line and line.endswith("data_used_pct=47")
+    again = cfc.format_facts(dict(reversed(list(facts().items())), ts="2026-12-24T14:00:00+0800"))
+    assert again == line                                              # the dict's order does not leak into the file
+
+
+def test_a_restart_is_a_start_time_that_changed_since_the_previous_run():
+    prev = {"since": {"compass-bge-daemon": "2026-12-11T23:45:10", "compass": "2026-12-11T23:45:02"}}
+    assert cfc.detect_restarts({}, facts()) == []                     # first run: nothing to compare with
+    assert cfc.detect_restarts(prev, facts()) == []
+    moved = cfc.detect_restarts(prev, facts(bge_since="2026-12-21T09:11:52"))
+    assert moved == [("compass-bge-daemon", "2026-12-21T09:11:52")]
+
+
+def test_lines_that_look_like_credentials_are_masked_before_an_event_log_is_kept():
+    masked = cfc.mask('Authorization: Bearer eyJhbGciOi.payload.sig accepted')
+    assert "eyJhbGciOi.payload.sig" not in masked and masked == "Authorization: Bearer <masked> accepted"
+    assert cfc.mask("token=abc123 secret: xyz api_key = k1 PASSWORD=hunter2") == "token=<masked> secret: <masked> api_key = <masked> PASSWORD=<masked>"
+    plain = "2026-12-21T09:10:58+0800 VM-0-8-ubuntu compass-bge-daemon[1]: [09:10:58] P9 cache · 1181 ops"
+    assert cfc.mask(plain) == plain
+
+
+def test_health_json_is_reduced_to_four_values():
+    text = json.dumps({"ok": False, "tier": "degraded", "degraded_reasons": ["cloud_cpu_9886 unreachable"],
+                       "components": {"local_gpu_9876": {"reachable": True}, "cloud_cpu_9886": {"reachable": False},
+                                      "http_gateway": {"reachable": True}}})
+    got = cfc.parse_health(text)
+    assert (got["health_ok"], got["health_tier"], got["health_degraded"]) == (False, "degraded", "cloud_cpu_9886 unreachable")
+    assert got["health_unreachable"] == "cloud_cpu_9886"
+    assert cfc.parse_health("not json") == {"health_ok": None, "health_tier": "?", "health_degraded": "unreadable", "health_unreachable": "?"}
+
+
+def test_each_run_appends_one_line_and_keeps_the_log_of_a_restart(tmp_path):
+    out = tmp_path / "facts"
+    kept = []
+
+    def fake_event(unit, since, out_dir):
+        target = Path(out_dir) / "events" / cfc.event_name(unit, since)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("masked journal\n", encoding="utf-8")
+        kept.append(target.name)
+
+    assert cfc.event_name("u", "2026-12-21T09:11:52") == "u--2026-12-21T091152.log"   # no colon: invalid on Windows
+    clock = iter(["2026-12-24T08:00:00+0800", "2026-12-24T14:00:00+0800"])
+    assert cfc.run(out, facts, now=lambda: next(clock), event_fn=fake_event) == 0
+    lines = (out / "facts.tsv").read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith("# ") and lines[1].startswith("ts=2026-12-24T08:00:00+0800 ") and len(lines) == 2
+    assert kept == []
+
+    rc = cfc.run(out, lambda: facts(bge_since="2026-12-21T09:11:52"), now=lambda: next(clock), event_fn=fake_event)
+    assert rc == 0
+    lines = (out / "facts.tsv").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 3 and lines[-1].startswith("ts=2026-12-24T14:00:00+0800 ")
+    assert kept == [cfc.event_name("compass-bge-daemon", "2026-12-21T09:11:52")]
+    event_lines = (out / "events.log").read_text(encoding="utf-8").splitlines()
+    assert event_lines[0].startswith("# ") and len(event_lines) == 2
+    assert "unit=compass-bge-daemon" in event_lines[1] and "since=2026-12-21T09:11:52" in event_lines[1]
+
+
+def test_a_service_that_is_not_active_still_gets_written_down_and_fails_the_run(tmp_path):
+    assert cfc.run(tmp_path / "f", lambda: facts(bge_state="failed")) == 1
+    assert "compass-bge-daemon_state=failed" in (tmp_path / "f" / "facts.tsv").read_text(encoding="utf-8")
+
+
+def test_systemctl_output_is_read_into_state_start_time_and_restart_count():
+    text = "ActiveState=active\nActiveEnterTimestamp=Mon 2026-12-21 09:11:52 CST\nNRestarts=1\n"
+    assert cfc.parse_unit(text) == {"state": "active", "since": "2026-12-21T09:11:52", "restarts": 1}
+    assert cfc.parse_unit("ActiveState=inactive\nActiveEnterTimestamp=\nNRestarts=0\n") == {"state": "inactive", "since": "-", "restarts": 0}
+
+
+def test_the_gateway_counts_come_from_the_gateway_journal_health_module():
+    gjh = load("gateway_journal_health")
+    assert gjh.summarize.__module__ == "gateway_journal_health"
+    assert set(cfc.GATEWAY_KEYS) == {"req", "5xx", "login_ok", "login_rej", "login_err", "nomod", "tb", "first", "last"}
