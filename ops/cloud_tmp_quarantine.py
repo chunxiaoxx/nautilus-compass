@@ -76,6 +76,8 @@ def plan(src: Path, dest: Path, cutoff: float, refs: dict, owner=None) -> list[d
                 row["verdict"] = "system directory"
             elif any(char.isspace() for char in entry.name):
                 row["verdict"] = "name has whitespace in it (the use scan cannot see those)"
+            elif any(tag in entry.name.lower() for tag in ("state", ".pid", ".lock", ".sock")):
+                row["verdict"] = "looks like state a program may read later (state/pid/lock/sock in the name)"
             elif owner is not None and info.st_uid != owner:
                 row["verdict"] = "another user's"
             elif entry.name in refs.get("used", ()):

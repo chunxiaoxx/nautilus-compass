@@ -14,7 +14,7 @@ mkdir -p "$OUT"
   for p in /proc/[0-9]*; do
     readlink "$p/cwd" "$p/exe" "$p/root" 2>/dev/null
     ls -l "$p/fd" 2>/dev/null | awk '{print $NF}'
-    tr '\0' ' ' < "$p/cmdline" 2>/dev/null; echo
+    { tr '\0' ' ' < "$p/cmdline" 2>/dev/null; echo; } 2>/dev/null      # processes exit while we look: not an error
     cat "$p/maps" 2>/dev/null
   done | grep -oE '/tmp/[^/ ":]+' | sort -u > "$OUT/used.raw"
   {

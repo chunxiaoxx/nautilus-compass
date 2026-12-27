@@ -110,6 +110,18 @@ def test_an_entry_whose_name_has_whitespace_is_never_moved(tmp_path):
     assert all(verdict == "name has whitespace in it (the use scan cannot see those)" for verdict in rows.values())
 
 
+def test_entries_that_look_like_state_a_program_reads_later_stay_where_they_are(tmp_path):
+    """12/27 spot check: bounty_state.txt and *_state*.json live in /tmp. Nothing scans for a file a program only reads
+    sometimes, so anything named like state is left alone; these are tiny and cost no disk."""
+    src, dest = setup(tmp_path)
+    for name in ("bounty_state.txt", "job.pid", "x.lock", "gate_state_copy.json", "stateless_dir", "plain.txt"):
+        make(src, name, 30)
+    rows = {row["name"]: row["verdict"] for row in ctq.plan(src, dest, time.time() - 14 * DAY, {}, owner=None)}
+    kept = "looks like state a program may read later (state/pid/lock/sock in the name)"
+    assert [rows[n] for n in ("bounty_state.txt", "job.pid", "x.lock", "gate_state_copy.json", "stateless_dir")] == [kept] * 5
+    assert rows["plain.txt"] == "move"
+
+
 def test_plan_checks_the_cheap_reasons_before_walking_a_tree(tmp_path, monkeypatch):
     src, dest = setup(tmp_path)
     make(src, "inuse", 30)
