@@ -4,7 +4,6 @@
 被配置点名的、系统自己的、近期改过的,一个都不能挪;挪走的每一样都进清单,能按清单挪回。
 """
 import os
-import shutil
 import sys
 import time
 from pathlib import Path
