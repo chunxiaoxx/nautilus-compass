@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/chunxiao.wang/Projects/nautilus-compass/.venv/bin/python /Users/chunxiao.wang/Projects/nautilus-compass/tools/guard_bigread.py",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-}/tools/guard_bigread.sh\" 2>/dev/null || bash \"${CLAUDE_PLUGIN_ROOT:-}/tools/guard_bigread.sh\" 2>/dev/null || true",
             "timeout": 10
           }
         ]

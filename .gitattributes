@@ -22,6 +22,8 @@ hook.sh text eol=lf
 daemon_start.sh text eol=lf
 daemon_stop.sh text eol=lf
 install.sh text eol=lf
+tools/guard_bigread.sh text eol=lf
+ops/cloud_tmp_references.sh text eol=lf
 
 # Docker 构建在 Linux 上读这两份:.dockerignore 每行带一个回车,模式就对不上,该挡的照样进镜像(2026-12-06 实测仓里的副本是 CRLF)。
 Dockerfile text eol=lf
