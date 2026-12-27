@@ -6,7 +6,8 @@
 
 做法:crontab 每 6 小时跑一次,把四个服务的状态、启动时间与重启次数,网关的请求与错误计数(来自
 gateway_journal_health.py),/compass/health 的读数,两块盘的用量,写成一行 key=value 追加到数据盘上的 facts.tsv。
-某个服务的启动时间比上一次变了,就把该单元还留着的日志导出一份到 events/(疑似凭据的值打码)。
+某个服务的启动时间比上一次变了,就把该单元还留着的日志导出一份到 events/,连同那个时刻前后十几分钟全机的日志
+(疑似凭据的值打码)。
 
 用法(云机 ~/nautilus-compass 里):python3 ops/cloud_facts_cron.py
 输出目录默认 /data/compass-facts,可用环境变量 COMPASS_FACTS_DIR 覆盖。
@@ -23,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 UNITS = ("compass", "compass-mcp-http", "compass-mcp-tcp", "compass-bge-daemon")
@@ -155,18 +157,33 @@ def event_name(unit: str, since: str) -> str:
     return f"{unit}--{since.replace(':', '')}.log"
 
 
+def context_window(since: str) -> tuple[str, str]:
+    """The start time on record is after systemd's restart delay, so the kill is earlier: keep 16 minutes before, 1 after."""
+    start = datetime.fromisoformat(since) - timedelta(minutes=16)
+    return start.strftime("%Y-%m-%dT%H:%M:%S"), (datetime.fromisoformat(since) + timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%S")
+
+
 def export_event(unit: str, since: str, out_dir) -> Path:
-    """Keep whatever the journal still holds for a service that has just (re)started, credentials masked."""
+    """Keep whatever the journal still holds for a service that has just (re)started, credentials masked.
+    Two files: the unit's own log, and everything every unit said in the minutes around it — a SIGKILL on
+    2026-12-25 left nothing in the unit's own log but "killed, status=9"."""
     target = Path(out_dir) / "events" / event_name(unit, since)
-    if target.exists():
-        return target
-    done = subprocess.run(["journalctl", "-u", unit, "--since", "-27h", "--no-pager", "-o", "short-iso"],
-                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    body = "".join(mask(line) + "\n" for line in done.stdout.splitlines())
-    target.write_text(f"# {unit}: the 27h of journal kept when a new start at {since} was noticed · credentials masked\n"
-                      + body, encoding="utf-8", newline="\n")
+    context = target.with_name(target.name.replace(".log", ".context.log"))
+    if not target.exists():
+        _keep(target, ["journalctl", "-u", unit, "--since", "-27h", "--no-pager", "-o", "short-iso"],
+              f"# {unit}: the 27h of journal kept when a new start at {since} was noticed · credentials masked\n")
+    if not context.exists():
+        start, end = context_window(since)
+        _keep(context, ["journalctl", "--since", start, "--until", end, "--no-pager", "-o", "short-iso"],
+              f"# every unit, {start} .. {end}: the minutes around the new start of {unit} · credentials masked · last 20000 lines\n")
     return target
+
+
+def _keep(target: Path, argv: list[str], header: str) -> None:
+    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    body = "".join(mask(line) + "\n" for line in done.stdout.splitlines()[-20000:])
+    target.write_text(header + body, encoding="utf-8", newline="\n")
 
 
 def _now() -> str:

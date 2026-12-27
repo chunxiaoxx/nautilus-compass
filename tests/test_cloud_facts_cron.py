@@ -98,6 +98,28 @@ def test_a_service_that_is_not_active_still_gets_written_down_and_fails_the_run(
     assert "compass-bge-daemon_state=failed" in (tmp_path / "f" / "facts.tsv").read_text(encoding="utf-8")
 
 
+def test_a_restart_also_keeps_the_minutes_around_it_from_the_whole_machine(tmp_path, monkeypatch):
+    """12/25: compass-mcp-tcp was SIGKILLed. Its own journal said only "killed, status=9"; who did it is in other units' lines."""
+    calls = []
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return type("R", (), {"stdout": "x token=abc\n", "returncode": 0})()
+
+    monkeypatch.setattr(cfc.subprocess, "run", fake_run)
+    target = cfc.export_event("compass-mcp-tcp", "2026-12-25T10:21:38", tmp_path)
+    context = target.with_name(target.name.replace(".log", ".context.log"))
+    assert context.name == "compass-mcp-tcp--2026-12-25T102138.context.log" and context.exists()
+    assert "token=<masked>" in context.read_text(encoding="utf-8") and "token=abc" not in context.read_text(encoding="utf-8")
+    whole = [argv for argv in calls if argv[0] == "journalctl" and "-u" not in argv]
+    assert len(whole) == 1 and whole[0][whole[0].index("--since") + 1] == "2026-12-25T10:05:38"
+    assert whole[0][whole[0].index("--until") + 1] == "2026-12-25T10:22:38"
+
+
+def test_the_context_window_starts_well_before_the_new_start_because_systemd_waits_before_restarting():
+    assert cfc.context_window("2026-12-25T10:21:38") == ("2026-12-25T10:05:38", "2026-12-25T10:22:38")
+
+
 def test_systemctl_output_is_read_into_state_start_time_and_restart_count():
     text = "ActiveState=active\nActiveEnterTimestamp=Mon 2026-12-21 09:11:52 CST\nNRestarts=1\n"
     assert cfc.parse_unit(text) == {"state": "active", "since": "2026-12-21T09:11:52", "restarts": 1}
