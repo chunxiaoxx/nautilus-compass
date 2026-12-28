@@ -79,13 +79,14 @@ def test_each_run_appends_one_line_and_keeps_the_log_of_a_restart(tmp_path):
 
     assert cfc.event_name("u", "2026-12-21T09:11:52") == "u--2026-12-21T091152.log"   # no colon: invalid on Windows
     clock = iter(["2026-12-24T08:00:00+0800", "2026-12-24T14:00:00+0800"])
-    assert cfc.run(out, facts, now=lambda: next(clock), event_fn=fake_event, journal_fn=lambda unit, out_dir: 0) == 0
+    assert cfc.run(out, facts, now=lambda: next(clock), event_fn=fake_event, journal_fn=lambda unit, out_dir: 0,
+                   file_fn=lambda out_dir: 0) == 0
     lines = (out / "facts.tsv").read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("# ") and lines[1].startswith("ts=2026-12-24T08:00:00+0800 ") and len(lines) == 2
     assert kept == []
 
     rc = cfc.run(out, lambda: facts(bge_since="2026-12-21T09:11:52"), now=lambda: next(clock), event_fn=fake_event,
-                 journal_fn=lambda unit, out_dir: 0)
+                 journal_fn=lambda unit, out_dir: 0, file_fn=lambda out_dir: 0)
     assert rc == 0
     lines = (out / "facts.tsv").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 3 and lines[-1].startswith("ts=2026-12-24T14:00:00+0800 ")
@@ -96,7 +97,8 @@ def test_each_run_appends_one_line_and_keeps_the_log_of_a_restart(tmp_path):
 
 
 def test_a_service_that_is_not_active_still_gets_written_down_and_fails_the_run(tmp_path):
-    assert cfc.run(tmp_path / "f", lambda: facts(bge_state="failed"), journal_fn=lambda unit, out_dir: 0) == 1
+    assert cfc.run(tmp_path / "f", lambda: facts(bge_state="failed"), journal_fn=lambda unit, out_dir: 0,
+                   file_fn=lambda out_dir: 0) == 1
     assert "compass-bge-daemon_state=failed" in (tmp_path / "f" / "facts.tsv").read_text(encoding="utf-8")
 
 
@@ -142,7 +144,10 @@ def test_a_run_with_nothing_new_leaves_the_cursor_alone(tmp_path):
         return type("R", (), {"stdout": "-- No entries --\n", "returncode": 0})()
     cfc.append_journal("compass-bge-daemon", tmp_path, run=fake_run)
     assert not (tmp_path / "journal" / "compass-bge-daemon.cursor").exists()
-    assert not (tmp_path / "journal" / "compass-bge-daemon.log").exists()   # nothing to keep, nothing written
+    marker = tmp_path / "journal" / "compass-bge-daemon.log"
+    assert "journald returned no entries; retention coverage starts here" in marker.read_text(encoding="utf-8")
+    cfc.append_journal("compass-bge-daemon", tmp_path, run=fake_run)
+    assert len(marker.read_text(encoding="utf-8").splitlines()) == 1       # no duplicate marker on later empty runs
 
 
 def test_a_failed_journal_read_cannot_advance_the_cursor(tmp_path):
@@ -158,10 +163,38 @@ def test_a_failed_journal_read_cannot_advance_the_cursor(tmp_path):
     assert not (tmp_path / "journal" / "compass.log").exists()
 
 
+def test_journalctl_exit_one_means_no_entries_not_a_failed_collection(tmp_path):
+    def fake_run(argv, **kw):
+        return type("R", (), {"stdout": "", "stderr": "-- No entries --\n", "returncode": 1})()
+    assert cfc.append_journal("compass-mcp-http", tmp_path, run=fake_run) == 0
+    assert not (tmp_path / "journal" / "compass-mcp-http.cursor").exists()
+
+
 def test_every_run_keeps_the_journal_of_every_service(tmp_path):
     kept = []
-    cfc.run(tmp_path / "f", facts, now=lambda: "2026-12-27T16:00:00+0800", journal_fn=lambda unit, out_dir: kept.append(unit))
-    assert kept == list(cfc.UNITS)
+    cfc.run(tmp_path / "f", facts, now=lambda: "2026-12-27T16:00:00+0800", journal_fn=lambda unit, out_dir: kept.append(unit),
+            file_fn=lambda out_dir: kept.append("tcp-file"))
+    assert kept == list(cfc.UNITS) + ["tcp-file"]
+
+
+def test_the_timestamp_less_tcp_file_is_copied_from_a_byte_offset_with_collection_time(tmp_path):
+    source = tmp_path / "mcp-tcp.log"
+    source.write_bytes(b"old line without a timestamp\n")
+    out = tmp_path / "facts"
+    assert cfc.append_tcp_log(out, source=source, now=lambda: "2026-12-28T15:00:00+0800") == 0
+    saved = out / "journal" / "compass-mcp-tcp.file.log"
+    assert "old line without" not in saved.read_text(encoding="utf-8")   # do not date old lines as if they happened now
+    assert "retention coverage starts here" in saved.read_text(encoding="utf-8")
+    with source.open("ab") as handle:
+        handle.write(b"new line token=abc\npartial")
+    assert cfc.append_tcp_log(out, source=source, now=lambda: "2026-12-28T15:01:00+0800") == 1
+    text = saved.read_text(encoding="utf-8")
+    assert "2026-12-28T15:01:00+0800 new line token=<masked>" in text
+    assert "partial" not in text                                   # keep the offset before an incomplete line
+    with source.open("ab") as handle:
+        handle.write(b" done\n")
+    assert cfc.append_tcp_log(out, source=source, now=lambda: "2026-12-28T15:02:00+0800") == 1
+    assert "2026-12-28T15:02:00+0800 partial done" in saved.read_text(encoding="utf-8")
 
 
 def test_the_context_window_starts_well_before_the_new_start_because_systemd_waits_before_restarting():

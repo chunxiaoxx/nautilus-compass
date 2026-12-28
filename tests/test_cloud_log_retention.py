@@ -53,6 +53,13 @@ def test_missing_or_unreadable_logs_never_count_as_retained(tmp_path):
     assert clr.verdict(rows) == (False, ["compass"])
 
 
+def test_tcp_retention_reads_its_actual_append_file_instead_of_an_empty_journal(tmp_path):
+    clr = load_module()
+    sources = clr.default_sources(tmp_path)
+    assert sources["compass-mcp-tcp"] == [tmp_path / "journal" / "compass-mcp-tcp.file.log"]
+    assert sources["compass-mcp-http"] == [tmp_path / "journal" / "compass-mcp-http.log"]
+
+
 def test_cli_prints_one_machine_readable_result_and_per_source_readings(tmp_path, capsys):
     clr = load_module()
     journal = write(tmp_path / "compass.log", "2026-12-28T00:00:00+0800 host compass[1]: started\n")

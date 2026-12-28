@@ -9,6 +9,8 @@ gateway_journal_health.py),/compass/health 的读数,两块盘的用量,写成�
 某个服务的启动时间比上一次变了,就把该单元还留着的日志导出一份到 events/,连同那个时刻前后十几分钟全机的日志
 (疑似凭据的值打码)。另外每次运行都把四个单元日志里新增的行按 journalctl 的游标续写到 journal/<单元>.log——
 云机自己的日志只留得到约 17 小时,这几个文件留全部(需求 R28:关键服务日志保留不少于 7 天)。
+mcp-tcp 不写 journald,而是 append 到 .cache/mcp-tcp.log 且旧行没有时间;按字节偏移只把新增行加上采集时间后
+落到 journal/compass-mcp-tcp.file.log,旧行不伪造时间。另由 cloud_log_retention.py 给审计席读六类日志的最早时间。
 
 用法(云机 ~/nautilus-compass 里):python3 ops/cloud_facts_cron.py
 输出目录默认 /data/compass-facts,可用环境变量 COMPASS_FACTS_DIR 覆盖。
@@ -35,6 +37,7 @@ FACT_ORDER = (("ts",) + tuple(f"{unit}_{key}" for unit in UNITS for key in ("sta
               + ("health_ok", "health_tier", "health_degraded", "health_unreachable", "root_used_pct", "data_used_pct"))
 HEADER = "# compass cloud facts · one key=value line per run of ops/cloud_facts_cron.py · since 2026-12-24"
 HEALTH_URL = "http://127.0.0.1:8770/compass/health"
+TCP_LOG = Path("/home/ubuntu/nautilus-compass/.cache/mcp-tcp.log")
 STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
 CREDENTIAL = re.compile(r"(Bearer\s+)(?!<masked>)\S+"
                         r"|([\"']?(?:[a-z0-9_]*(?:token|secret|password|passwd|api[_-]?key))[\"']?"
@@ -104,7 +107,7 @@ def save_state(out_dir: Path, state: dict) -> None:
     (out_dir / "state.json").write_text(json.dumps(state, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
-def run(out_dir, collect_fn=None, now=None, event_fn=None, journal_fn=None) -> int:
+def run(out_dir, collect_fn=None, now=None, event_fn=None, journal_fn=None, file_fn=None) -> int:
     out_dir, now, event_fn = Path(out_dir), now or _now, event_fn or export_event
     facts = dict((collect_fn or collect)(), ts=now())
     previous = load_state(out_dir)
@@ -114,6 +117,7 @@ def run(out_dir, collect_fn=None, now=None, event_fn=None, journal_fn=None) -> i
         append(out_dir / "events.log", f"ts={facts['ts']} unit={unit} since={since}", HEADER)
     for unit in UNITS:                                       # R28: the journal keeps ~17h; these files keep everything
         (journal_fn or append_journal)(unit, out_dir)
+    (file_fn or append_tcp_log)(out_dir)                     # this unit appends to a timestamp-less file, not journald
     save_state(out_dir, {"since": {unit: facts.get(f"{unit}_since") for unit in UNITS}})
     return 0 if all(facts.get(f"{unit}_state") == "active" for unit in UNITS) else 1
 
@@ -128,18 +132,55 @@ def append_journal(unit: str, out_dir, run=None) -> int:
     argv = ["journalctl", "-u", unit, "--no-pager", "-o", "short-iso", "--show-cursor"]
     done = run(argv + (["--after-cursor", cursor] if cursor else ["--since", "-26h"]),
                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
-    if done.returncode:
+    if done.returncode and "-- No entries --" not in done.stdout + done.stderr:
         raise RuntimeError(f"journalctl failed for {unit}: exit {done.returncode}; {done.stderr.strip()[-200:]}")
     kept = [mask(line) for line in done.stdout.splitlines()
             if not line.startswith(("-- cursor: ", "-- No entries --", "-- Journal file "))]
     folder.mkdir(parents=True, exist_ok=True)
+    log = folder / f"{unit}.log"
     if kept:
-        with open(folder / f"{unit}.log", "a", encoding="utf-8", newline="\n") as handle:
+        with open(log, "a", encoding="utf-8", newline="\n") as handle:
             handle.write("\n".join(kept) + "\n")
+    elif not log.exists():
+        # A quiet service has no first entry for the retention probe. Record only the collector's coverage start,
+        # explicitly not a service event; later empty runs leave this one factual marker alone.
+        log.write_text(f"# {_now()} cloud_facts_cron: journald returned no entries; retention coverage starts here\n",
+                       encoding="utf-8", newline="\n")
     new = next((line[len("-- cursor: "):] for line in done.stdout.splitlines() if line.startswith("-- cursor: ")), "")
     if new:
         cursor_file.write_text(new + "\n", encoding="utf-8", newline="\n")
     return len(kept)
+
+
+def append_tcp_log(out_dir, source=TCP_LOG, now=None) -> int:
+    """Timestamp new lines from mcp-tcp's timestamp-less append file, using a byte offset.
+
+    The first run starts at the current end: old lines remain in the original file but are not
+    falsely stamped with today's date. Incomplete trailing lines wait for the next run.
+    """
+    source, now = Path(source), now or _now
+    folder = Path(out_dir) / "journal"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "compass-mcp-tcp.file.log"
+    offset_file = folder / "compass-mcp-tcp.offset"
+    size = source.stat().st_size
+    fresh = not offset_file.exists()
+    offset = size if fresh else int(offset_file.read_text(encoding="ascii").strip())
+    if offset > size:                                      # the source was truncated or rotated
+        offset = 0
+    with source.open("rb") as handle:
+        handle.seek(offset)
+        raw = handle.read()
+    complete = raw.rfind(b"\n") + 1
+    lines = raw[:complete].decode("utf-8", errors="replace").splitlines()
+    if fresh and not target.exists():
+        target.write_text(f"# {now()} cloud_facts_cron: timestamp-less source; retention coverage starts here; "
+                          "earlier lines stay only in the original file\n", encoding="utf-8", newline="\n")
+    if lines:
+        with open(target, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write("".join(f"{now()} {mask(line)}\n" for line in lines))
+    offset_file.write_text(f"{offset + complete}\n", encoding="ascii", newline="\n")
+    return len(lines)
 
 
 def collect() -> dict:

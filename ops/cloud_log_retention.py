@@ -107,6 +107,9 @@ def main_for(sources: dict[str, list[Path]], now: float | None = None, required_
 
 def default_sources(out_dir: Path) -> dict[str, list[Path]]:
     sources = {unit: [out_dir / "journal" / f"{unit}.log"] for unit in UNITS}
+    # compass-mcp-tcp appends to a timestamp-less file, not journald. cloud_facts_cron copies new
+    # bytes with a collection timestamp; old unverifiable lines are not relabelled as new history.
+    sources["compass-mcp-tcp"] = [out_dir / "journal" / "compass-mcp-tcp.file.log"]
     for kind in ("access", "error"):
         sources[f"nginx-{kind}"] = [Path(name) for name in glob.glob(f"/var/log/nginx/compass-{kind}.log*")]
     return sources
