@@ -9,6 +9,8 @@
    "check": {"type": "windows_task", "task": "compass-mail-verbatim", "max_age_min": 120}},
   {"name": "审计席自身(每日)", "owner": "compass", "alive": "计划任务 compass-audit-seat 上次运行在 26 小时内且结果为 0", "level": "red",
    "check": {"type": "windows_task", "task": "compass-audit-seat", "max_age_min": 1560}},
+  {"name": "外部来信每日盘点(R29)", "owner": "compass", "alive": "每天只读刷新 Gmail 与 GitHub,全部未读外部 INBOX 邮件写入本机 runtime/audit/followups(发件方、时间、主题,目录被 gitignore);既有往来线程里对方的新未读、开放 GitHub 线程里对方最后回复且我方未接的为待回,非零即红。新面孔未读只列清单不冒充待回;对话框可用 external_followups.py resolve 写明无需回复的理由", "level": "red",
+   "check": {"type": "local_cmd", "argv": ["python", "-I", "ops/external_followups.py", "report", "--sync"], "timeout_s": 300}},
   {"name": "公网召回入口", "owner": "compass", "alive": "POST https://compass.nautilus.social/mcp/ 不带令牌应在 20 秒内回 401(优先 Mac mini,连不上转云端本机)", "level": "red",
    "check": {"type": "http", "method": "POST", "url": "https://compass.nautilus.social/mcp/", "expect": 401, "timeout_s": 20}},
   {"name": "云端嵌入服务", "owner": "compass", "alive": "云机上 systemctl is-active compass-bge-daemon 应为 active", "level": "red",

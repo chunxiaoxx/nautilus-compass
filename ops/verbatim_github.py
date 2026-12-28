@@ -26,6 +26,13 @@ DEFAULT_TRACKED = [
     "google-agentic-commerce/a2a-x402#198",
     "alexshpunt/explicit-edit-benchmark#212",
     "chunxiaoxx/nautilus-compass#66",
+    "vectorize-io/hindsight#5584",
+    "xerj-org/xerj#1138",
+    "EverMind-AI/EverOS#504",
+    "punkpeye/awesome-mcp-servers#14065",
+    "XiaomingX/awesome-ai-memory#19",
+    "clawdbot-ai/awesome-openclaw-skills-zh#43",
+    "e2b-dev/awesome-ai-agents#923",
 ]
 REF = re.compile(r"^([\w.-]+)/([\w.-]+)#(\d+)$")
 

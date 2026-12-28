@@ -82,6 +82,8 @@ ops/deep_memory/blocks_*.jsonl
 vtf/fuel_pool/pending/
 
 runtime/scratch_*/
+# R29 外部来信清单含发件方与主题,只供本机审计,不进公开仓
+runtime/audit/followups/
 
 # 10/29 R203: push protection 实拦——含历史 PAT/sk- 的素材纪要文档不入库(本地保留作题目环境)
 ops/ali30q/gs005_build/**/docs/SESSION_SUMMARY_PLATFORM_DIALOG_20260524_25.md
