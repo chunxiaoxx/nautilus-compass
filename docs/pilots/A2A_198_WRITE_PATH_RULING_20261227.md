@@ -1,43 +1,26 @@
-# A2A #198 写路径邀请：内部裁定与回帖草稿
-**Write-path invitation: internal ruling + reply draft — 2026-12-27**
+# A2A #198 写路径邀请：最终答复记录
 
-- 背景：对方（alanwang100）2026-12-15 在 issue #198 邀请把试点扩到写路径（`settlement.transfer` / `metering.record` / `audit.record`）或建双向核验，并期待刷新版 NAU 逐能力对比表。我方 12/23 第二周汇总帖已注明"内部评审后再答、本帖不构成承诺"。
-- 本文件性质：内部裁定记录 + 待授权回帖草稿。**回帖属外部动作，未经用户明确授权不发布**（外发硬闸）。
-- 裁定依据：用户 2026-12-27 会话指令"都要处理，继续推进"（含"裁定写路径邀请"一项）。
+**Final state: declined full write-path extension on 2026-12-24.**
 
-## 一、内部裁定（已生效）
+## 一、已执行的答复（不是草稿）
 
-1. **接受，但分两步**：第一阶段只接 `metering.record` 与 `audit.record` 两个证据/计量类写工具（写操作的结果本身可被独立复算，风险可控）；`settlement.transfer`（价值转移）缓一步，列为第二阶段候选，启动前提见下。
-2. **第二阶段前提（transfer）**：对方提供网关版本/发布坐标（试点包登记缺口 E10，至今未补）；写路径 fixtures 与生产隔离的说明；双花/幂等测试的联合方案。
-3. **双向核验**：方向同意，但我方侧就绪度不足（NAU 生产路径三个缺口：哈希链转账账本、统一跨端点幂等键、转账 ID——试点包 §6.5 如实登记）。口径：先做 NAU 能力对比表的**代码刷新版**（代码列仍为 11/22 读数，需重读平台代码），刷新后如实给出；双向核验排期在刷新之后。
-4. **纪律延续**：签名回执格式、证据落盘、审计席验签、失败如实上报，全部沿用只读试点建制；写路径每次写操作纳入回执的签名字段。
-5. **失败处理**：写路径出现不可复算或不可验，先区分外部扰动与协议回归（沿用试点包风险条 4），FAIL 如实上报，不掩码。
+- 用户 2026-12-24 对七项工作答复“我都同意”，其中写路径一项的已定口径是：**不接全量写路径**；未来只保留“审计证据链”或“双向只读核验”两种收窄选项。
+- 已于 2026-12-24 发布评论 [8022609306](https://github.com/google-agentic-commerce/a2a-x402/issues/198#issuecomment-8022609306)。
+- 对方同日回帖表示理解；没有 Stage 1 写工具、fixture 写账户或 transfer 阶段二承诺。
+- 已完成的只读试点维持原结论：14/14 PASS、零写、7 份签名回执可独立验签。
 
-## 二、回帖草稿（英文，待用户授权后发布）
+## 二、对 12/27 草稿的勘误
 
-> Thanks for the patience — the two-week read-only pilot is now closed (14/14 runs PASS, zero writes, fixture ledger unchanged, 7 signed receipts independently verifiable in our repo under `docs/evidence/a2a_pilot/`).
->
-> On extending to the write path: we'd like to accept in two stages.
->
-> **Stage 1 (proposed start): `metering.record` and `audit.record`.** These are evidence-type writes whose outcomes are themselves independently recomputable, so the same verification discipline applies: every write enters the signed receipt as a covered field, and any write we cannot recompute or re-verify is reported as FAIL, unmasked. Same daily cadence, same ed25519 receipts, evidence bundles in our public repo.
->
-> **Stage 2 (candidate): `settlement.transfer`.** Before touching value-moving writes we'd need three things from your side: (1) a gateway version or release coordinate — during the read-only pilot the digest protocol was our only anchor, and for write-path semantics that is not enough; (2) confirmation that write fixtures are isolated from anything production-facing; (3) a joint plan for idempotency / double-spend test cases on fixture accounts.
->
-> On mutual verification: agreed in direction, with honest sequencing. Our side (NAU) has three documented production-path gaps (hash-chain transfer ledger, unified cross-endpoint idempotency keys, transfer IDs). Before proposing any mutual-verification schedule we will refresh the capability comparison table — the code column is still a 2026-11-22 reading and needs a re-read of the current platform code. We'd rather hand you a refreshed, honest table than a stale one.
->
-> If Stage 1 scope works for you, please confirm: fixture accounts for metering/audit writes, and whether the canonical serialization for these two tools matches the settlement ledger format or has its own spec.
+本文件在 Mac mini Codex 提交 `59ef75d5` 中曾被改成“接受，但分两步”，第一阶段接 `metering.record` 与 `audit.record` 写工具，并附“待授权”英文草稿。**那版不是用户裁定，也没有发布；与 12/24 已批准的口径和实际评论相反，现予废止。** 后续会话不得据旧草稿启动写路径、向对方确认写 fixture，或把 NAU 对比表刷新写成已承诺的触发任务。
 
-## 三、后续动作（回帖发出后）
+最终边界仍是：
 
-| # | 动作 | 责任 | 触发 |
-|---|---|---|---|
-| 1 | 起草 Stage 1 写路径验收字段表（沿用试点包第四节格式） | audit seat | 对方确认范围后 |
-| 2 | NAU 对比表代码列刷新（重读平台代码） | 工程线 | 回帖发出即启动 |
-| 3 | 试点包文首加进展行（裁定日期+回帖评论号） | audit seat | 回帖发出后 |
-| 4 | transfer 阶段二评估 | 用户裁定 | 对方提供版本坐标后 |
+1. 现在不接 `settlement.transfer`、`metering.record`、`audit.record` 的全量写路径扩展。
+2. 将来如我方缺口已关闭并经验证，可重新提出仅审计证据链、或双向只读核验；届时是新的评审，不自动生效。
+3. 对方无需等待我方；本事项当前没有实施任务或死线。
 
-## 四、纪律附注
+## 三、证据坐标
 
-- 回帖中所有数字（14/14、7 份回执、零写）与试点包记录一致，可核。
-- 三个 NAU 缺口为自报，回帖中如实保留——对称性条款（试点包 §6.5）要求叙事前先明示不对称。
-- 若用户修改回帖文字，修改版替代本草稿，本文件保留为裁定记录不删。
+- 实际回帖：`google-agentic-commerce/a2a-x402` issue #198，评论 `8022609306`。
+- 试点正本：`docs/pilots/A2A_X402_198_PILOT_PACKAGE_20261130.md`。
+- 12/24–12/27 交接：`docs/RESTART_HANDOFF_20261205.md` 十之十九。

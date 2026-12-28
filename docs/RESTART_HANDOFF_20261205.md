@@ -444,3 +444,11 @@
 - **R32 尾巴**:[实测] 每周日的归档任务 `archive_old_session_cards.py` 还指着 5 月老目录;两份脚本只差"从哪个目录归档",主干版支持 `COMPASS_MEMORY_ROOT` 覆盖并多一道存在性检查。已切到主干检出并设该变量(空跑核对 src 一致;crontab 备份 `~/compass-ops/crontab.backup-20261227.txt`),依赖体检入口从 16 个变 17 个。5 月目录现在只剩回滚备份在引用。
 - **我自己的两处疏漏**:[实测] ①12/24 推的两笔没在本地跑 lint,两个未用的 import 让 CI 红了三天,12/27 才发现并修复(2c594556);此后推送前先 `python -m ruff check .`,并按提交号等 CI。②12/23 给 OGE 的回函里写了"一周内答复对方",实际 12/24 当天就答了。
 - **仍挂着**:CS-PHASE3 两问与开封演示(用户);kairos 三选一(用户与 agent 对话框);12/21 与 12/25 两次重启的来源;`compass-mcp-tcp` 的 cgroup 内存 high 事件累计 412 次(上限 1G,常被压到线);云机 swap 已用 3.7G/8G;Mac 插件副本受控重启(原闸);平台侧 compass 身份解析 unbound_alias 自 12/10 无回函。
+
+### 十之二十、12/28:R28 日志留存机制上线;Mac 的 A2A 草稿按已发答复勘误
+
+- **task_id=R28,owner=compass,验收目标=关键服务日志可跨 7 天核对,审计席读最早一行。** `ops/cloud_facts_cron.py` 每 6 小时按 journal cursor 增量保存三个写 journald 的单元;`ops/cloud_log_retention.py` 读四个服务与 nginx compass access/error 六类的最早时间,登记表新增黄行。nginx 当前及轮转文件保留 14 天,直接读实物,不另拷。
+- **云机实测抓到两个原设计盲点**:①`journalctl --show-cursor` 在“无日志”时exit 1、stderr 为`-- No entries --`,不能按故障处理;真正的非零退出仍失败且不推进 cursor。②`compass-mcp-tcp` 的单元是`StandardOutput=append:/home/ubuntu/nautilus-compass/.cache/mcp-tcp.log`,不写 journald,旧行还没有时间戳。现按字节偏移只复制新增行到`/data/compass-facts/journal/compass-mcp-tcp.file.log`,每行补采集时间;首个偏移取原文件末尾,不把历史无时间行伪装成今天;半行等下一轮补齐。
+- **部署读数(c9a6a36f)**:本地 35 例相关测试及全仓 ruff 通过,CI run 52244270541 按该提交等到 exit 0;云机两次 facts 实跑均 rc=0,四服务 active,import health `entries=18 problems=0`,tracked dirty=0。首次留存 compass 820 行、bge 46,884 行;mcp-http 空日志只有一条明确标注的覆盖起点,第二次未重复;mcp-tcp 文件有新行时从 1 行到 2 行。探针在 Python 3.10 上发现`fromisoformat`不认`+0800`,已统一成`+08:00`后实测。
+- **当前不是“七天验收全绿”**:12/28 15:00 读数为 compass 0.7 天、bge 0.7 天、mcp-http/tcp 0.0 天,nginx access/error 均 14.6 天,结果`RESULT SHORT`是累积期的预期黄。预计 2027-01-04 15:00 后六类都超过 7 天,届时尚需回读探针才能关闭 R28。历史更早的 journal 已被轮转,不能伪造补齐。
+- **Mac Codex 同步时发现的相反口径**:`59ef75d5`新增的`docs/pilots/A2A_198_WRITE_PATH_RULING_20261227.md`把写路径写成“分两步接受、Stage 1 接 metering/audit 写工具”,与 12/24 用户批准及实际评论 8022609306 相反。已用`gh api`回读实际评论,文件改成“全量不接,只留审计证据链或双向只读核验的未来选项”,明确旧草稿未发布、不构成任务。保留远端提交并普通合并,未强推或改写历史。
