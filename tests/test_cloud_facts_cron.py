@@ -52,6 +52,7 @@ def test_lines_that_look_like_credentials_are_masked_before_an_event_log_is_kept
     masked = cfc.mask('Authorization: Bearer eyJhbGciOi.payload.sig accepted')
     assert "eyJhbGciOi.payload.sig" not in masked and masked == "Authorization: Bearer <masked> accepted"
     assert cfc.mask("token=abc123 secret: xyz api_key = k1 PASSWORD=hunter2") == "token=<masked> secret: <masked> api_key = <masked> PASSWORD=<masked>"
+    assert cfc.mask('{"access_token":"abc.def","password": "hunter2"}') == '{"access_token":"<masked>","password": "<masked>"}'
     plain = "2026-12-21T09:10:58+0800 VM-0-8-ubuntu compass-bge-daemon[1]: [09:10:58] P9 cache · 1181 ops"
     assert cfc.mask(plain) == plain
 
@@ -78,12 +79,13 @@ def test_each_run_appends_one_line_and_keeps_the_log_of_a_restart(tmp_path):
 
     assert cfc.event_name("u", "2026-12-21T09:11:52") == "u--2026-12-21T091152.log"   # no colon: invalid on Windows
     clock = iter(["2026-12-24T08:00:00+0800", "2026-12-24T14:00:00+0800"])
-    assert cfc.run(out, facts, now=lambda: next(clock), event_fn=fake_event) == 0
+    assert cfc.run(out, facts, now=lambda: next(clock), event_fn=fake_event, journal_fn=lambda unit, out_dir: 0) == 0
     lines = (out / "facts.tsv").read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("# ") and lines[1].startswith("ts=2026-12-24T08:00:00+0800 ") and len(lines) == 2
     assert kept == []
 
-    rc = cfc.run(out, lambda: facts(bge_since="2026-12-21T09:11:52"), now=lambda: next(clock), event_fn=fake_event)
+    rc = cfc.run(out, lambda: facts(bge_since="2026-12-21T09:11:52"), now=lambda: next(clock), event_fn=fake_event,
+                 journal_fn=lambda unit, out_dir: 0)
     assert rc == 0
     lines = (out / "facts.tsv").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 3 and lines[-1].startswith("ts=2026-12-24T14:00:00+0800 ")
@@ -94,7 +96,7 @@ def test_each_run_appends_one_line_and_keeps_the_log_of_a_restart(tmp_path):
 
 
 def test_a_service_that_is_not_active_still_gets_written_down_and_fails_the_run(tmp_path):
-    assert cfc.run(tmp_path / "f", lambda: facts(bge_state="failed")) == 1
+    assert cfc.run(tmp_path / "f", lambda: facts(bge_state="failed"), journal_fn=lambda unit, out_dir: 0) == 1
     assert "compass-bge-daemon_state=failed" in (tmp_path / "f" / "facts.tsv").read_text(encoding="utf-8")
 
 
@@ -114,6 +116,52 @@ def test_a_restart_also_keeps_the_minutes_around_it_from_the_whole_machine(tmp_p
     whole = [argv for argv in calls if argv[0] == "journalctl" and "-u" not in argv]
     assert len(whole) == 1 and whole[0][whole[0].index("--since") + 1] == "2026-12-25T10:05:38"
     assert whole[0][whole[0].index("--until") + 1] == "2026-12-25T10:22:38"
+
+
+def test_the_journal_of_each_service_is_kept_on_the_data_disk_across_rotation(tmp_path):
+    """R28: journald keeps about 17 hours. Each run appends what the journal has added since the last cursor, so
+    /data/compass-facts/journal/<unit>.log keeps the whole history whatever journald has dropped."""
+    calls = []
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        if "--after-cursor" in argv:
+            return type("R", (), {"stdout": "line three token=zz\n-- cursor: s=2;i=3;b=1;m=9;t=x\n", "returncode": 0})()
+        return type("R", (), {"stdout": "line one\n-- No entries --\nline two\n-- cursor: s=1;i=2;b=1;m=9;t=x\n", "returncode": 0})()
+
+    assert cfc.append_journal("compass", tmp_path, run=fake_run) == 2            # first run: everything still retained
+    assert cfc.append_journal("compass", tmp_path, run=fake_run) == 1            # then only what is new
+    assert (tmp_path / "journal" / "compass.log").read_text(encoding="utf-8") == "line one\nline two\nline three token=<masked>\n"
+    assert (tmp_path / "journal" / "compass.cursor").read_text(encoding="utf-8").strip() == "s=2;i=3;b=1;m=9;t=x"
+    assert calls[0][calls[0].index("--since") + 1] == "-26h" and "--after-cursor" not in calls[0]
+    assert calls[1][calls[1].index("--after-cursor") + 1] == "s=1;i=2;b=1;m=9;t=x" and calls[1][1:3] == ["-u", "compass"]
+
+
+def test_a_run_with_nothing_new_leaves_the_cursor_alone(tmp_path):
+    def fake_run(argv, **kw):
+        return type("R", (), {"stdout": "-- No entries --\n", "returncode": 0})()
+    cfc.append_journal("compass-bge-daemon", tmp_path, run=fake_run)
+    assert not (tmp_path / "journal" / "compass-bge-daemon.cursor").exists()
+    assert not (tmp_path / "journal" / "compass-bge-daemon.log").exists()   # nothing to keep, nothing written
+
+
+def test_a_failed_journal_read_cannot_advance_the_cursor(tmp_path):
+    def fake_run(argv, **kw):
+        return type("R", (), {"stdout": "partial\n-- cursor: s=bad\n", "returncode": 1, "stderr": "failed"})()
+    try:
+        cfc.append_journal("compass", tmp_path, run=fake_run)
+    except RuntimeError as exc:
+        assert "journalctl" in str(exc)
+    else:
+        raise AssertionError("a failed journal read must fail the cron, not silently skip history")
+    assert not (tmp_path / "journal" / "compass.cursor").exists()
+    assert not (tmp_path / "journal" / "compass.log").exists()
+
+
+def test_every_run_keeps_the_journal_of_every_service(tmp_path):
+    kept = []
+    cfc.run(tmp_path / "f", facts, now=lambda: "2026-12-27T16:00:00+0800", journal_fn=lambda unit, out_dir: kept.append(unit))
+    assert kept == list(cfc.UNITS)
 
 
 def test_the_context_window_starts_well_before_the_new_start_because_systemd_waits_before_restarting():

@@ -7,7 +7,8 @@
 做法:crontab 每 6 小时跑一次,把四个服务的状态、启动时间与重启次数,网关的请求与错误计数(来自
 gateway_journal_health.py),/compass/health 的读数,两块盘的用量,写成一行 key=value 追加到数据盘上的 facts.tsv。
 某个服务的启动时间比上一次变了,就把该单元还留着的日志导出一份到 events/,连同那个时刻前后十几分钟全机的日志
-(疑似凭据的值打码)。
+(疑似凭据的值打码)。另外每次运行都把四个单元日志里新增的行按 journalctl 的游标续写到 journal/<单元>.log——
+云机自己的日志只留得到约 17 小时,这几个文件留全部(需求 R28:关键服务日志保留不少于 7 天)。
 
 用法(云机 ~/nautilus-compass 里):python3 ops/cloud_facts_cron.py
 输出目录默认 /data/compass-facts,可用环境变量 COMPASS_FACTS_DIR 覆盖。
@@ -36,7 +37,8 @@ HEADER = "# compass cloud facts · one key=value line per run of ops/cloud_facts
 HEALTH_URL = "http://127.0.0.1:8770/compass/health"
 STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
 CREDENTIAL = re.compile(r"(Bearer\s+)(?!<masked>)\S+"
-                        r"|((?:token|secret|password|passwd|api[_-]?key)\s*[=:]\s*)(?!<masked>)\S+", re.IGNORECASE)
+                        r"|([\"']?(?:[a-z0-9_]*(?:token|secret|password|passwd|api[_-]?key))[\"']?"
+                        r"\s*[=:]\s*[\"']?)(?!<masked>)[^\s,;\"'}]+", re.IGNORECASE)
 
 _spec = importlib.util.spec_from_file_location("gateway_journal_health", Path(__file__).resolve().parent / "gateway_journal_health.py")
 gjh = importlib.util.module_from_spec(_spec)
@@ -102,7 +104,7 @@ def save_state(out_dir: Path, state: dict) -> None:
     (out_dir / "state.json").write_text(json.dumps(state, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
-def run(out_dir, collect_fn=None, now=None, event_fn=None) -> int:
+def run(out_dir, collect_fn=None, now=None, event_fn=None, journal_fn=None) -> int:
     out_dir, now, event_fn = Path(out_dir), now or _now, event_fn or export_event
     facts = dict((collect_fn or collect)(), ts=now())
     previous = load_state(out_dir)
@@ -110,8 +112,34 @@ def run(out_dir, collect_fn=None, now=None, event_fn=None) -> int:
     for unit, since in detect_restarts(previous, facts):
         event_fn(unit, since, out_dir)
         append(out_dir / "events.log", f"ts={facts['ts']} unit={unit} since={since}", HEADER)
+    for unit in UNITS:                                       # R28: the journal keeps ~17h; these files keep everything
+        (journal_fn or append_journal)(unit, out_dir)
     save_state(out_dir, {"since": {unit: facts.get(f"{unit}_since") for unit in UNITS}})
     return 0 if all(facts.get(f"{unit}_state") == "active" for unit in UNITS) else 1
+
+
+def append_journal(unit: str, out_dir, run=None) -> int:
+    """Append what the journal has for a unit since the last run (journalctl's own cursor), credentials masked.
+    The first run takes the last 26 hours, which is all journald still holds. Returns the number of lines kept."""
+    run = run or subprocess.run
+    folder = Path(out_dir) / "journal"
+    cursor_file = folder / f"{unit}.cursor"
+    cursor = cursor_file.read_text(encoding="utf-8").strip() if cursor_file.exists() else ""
+    argv = ["journalctl", "-u", unit, "--no-pager", "-o", "short-iso", "--show-cursor"]
+    done = run(argv + (["--after-cursor", cursor] if cursor else ["--since", "-26h"]),
+               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+    if done.returncode:
+        raise RuntimeError(f"journalctl failed for {unit}: exit {done.returncode}; {done.stderr.strip()[-200:]}")
+    kept = [mask(line) for line in done.stdout.splitlines()
+            if not line.startswith(("-- cursor: ", "-- No entries --", "-- Journal file "))]
+    folder.mkdir(parents=True, exist_ok=True)
+    if kept:
+        with open(folder / f"{unit}.log", "a", encoding="utf-8", newline="\n") as handle:
+            handle.write("\n".join(kept) + "\n")
+    new = next((line[len("-- cursor: "):] for line in done.stdout.splitlines() if line.startswith("-- cursor: ")), "")
+    if new:
+        cursor_file.write_text(new + "\n", encoding="utf-8", newline="\n")
+    return len(kept)
 
 
 def collect() -> dict:
