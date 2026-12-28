@@ -37,7 +37,9 @@ def parse_line(line: str) -> float | None:
     hit = ISO.search(line)
     if hit:
         try:
-            return datetime.fromisoformat(hit.group(0)).timestamp()
+            # Python 3.10's fromisoformat rejects +0800 (journald's short-iso); 3.11+ accepts it.
+            value = re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", hit.group(0))
+            return datetime.fromisoformat(value).timestamp()
         except ValueError:
             return None
     hit = ACCESS.search(line)
