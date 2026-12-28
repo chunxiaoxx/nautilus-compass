@@ -14,7 +14,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 UNITS = ("compass", "compass-mcp-http", "compass-mcp-tcp", "compass-bge-daemon")
@@ -23,6 +23,7 @@ ACCESS = re.compile(r"\[(\d\d)/([A-Za-z]{3})/(\d{4}):(\d\d:\d\d:\d\d) ([+-]\d{4}
 ERROR = re.compile(r"(\d{4})/(\d\d)/(\d\d) (\d\d:\d\d:\d\d)")
 MONTHS = {name: number for number, name in enumerate(
     ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}
+CLOUD_ZONE = timezone(timedelta(hours=8))       # the cloud's nginx error log has no offset; its locale is CST
 
 
 @dataclass(frozen=True)
@@ -55,7 +56,7 @@ def parse_line(line: str) -> float | None:
     if hit:
         year, month, day, clock = hit.groups()
         try:
-            return datetime(int(year), int(month), int(day), *map(int, clock.split(":"))).timestamp()
+            return datetime(int(year), int(month), int(day), *map(int, clock.split(":")), tzinfo=CLOUD_ZONE).timestamp()
         except ValueError:
             return None
     return None
@@ -91,7 +92,7 @@ def verdict(rows: list[Reading], required_days: float = 7) -> tuple[bool, list[s
 
 
 def iso(stamp: float) -> str:
-    return datetime.fromtimestamp(stamp).astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
+    return datetime.fromtimestamp(stamp, tz=CLOUD_ZONE).strftime("%Y-%m-%dT%H:%M:%S%z")
 
 
 def main_for(sources: dict[str, list[Path]], now: float | None = None, required_days: float = 7) -> int:
