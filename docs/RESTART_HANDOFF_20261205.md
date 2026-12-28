@@ -452,3 +452,10 @@
 - **部署读数(c9a6a36f)**:本地 35 例相关测试及全仓 ruff 通过,CI run 52244270541 按该提交等到 exit 0;云机两次 facts 实跑均 rc=0,四服务 active,import health `entries=18 problems=0`,tracked dirty=0。首次留存 compass 820 行、bge 46,884 行;mcp-http 空日志只有一条明确标注的覆盖起点,第二次未重复;mcp-tcp 文件有新行时从 1 行到 2 行。探针在 Python 3.10 上发现`fromisoformat`不认`+0800`,已统一成`+08:00`后实测。
 - **当前不是“七天验收全绿”**:12/28 15:00 读数为 compass 0.7 天、bge 0.7 天、mcp-http/tcp 0.0 天,nginx access/error 均 14.6 天,结果`RESULT SHORT`是累积期的预期黄。预计 2027-01-04 15:00 后六类都超过 7 天,届时尚需回读探针才能关闭 R28。历史更早的 journal 已被轮转,不能伪造补齐。
 - **Mac Codex 同步时发现的相反口径**:`59ef75d5`新增的`docs/pilots/A2A_198_WRITE_PATH_RULING_20261227.md`把写路径写成“分两步接受、Stage 1 接 metering/audit 写工具”,与 12/24 用户批准及实际评论 8022609306 相反。已用`gh api`回读实际评论,文件改成“全量不接,只留审计证据链或双向只读核验的未来选项”,明确旧草稿未发布、不构成任务。保留远端提交并普通合并,未强推或改写历史。
+
+### 十之二十一、12/28:R29 外部来信每日盘点上线(ba235185)
+
+- **task_id=R29,owner=compass,验收目标=每天盘一次外部来信,清单与理由有留存,对方新动静不丢。** 起因是 12/2–12/5 连漏三封来信(其中一封是模真真拒收隧道域名)。实现为`ops/external_followups.py report --sync`:只读刷新 Gmail/GitHub 两个原文缓存(复用 R30 的 verbatim_mail/verbatim_github,不新建抓取),全量未读外部 INBOX 邮件与开放线程的发件方、时间、主题写入本机`runtime/audit/followups/`(目录已 gitignore,主题不进公开仓);stdout 只有计数,审计席登记表加红行,非零退出即红。
+- **待回判定从严**:只有"既有往来线程里对方的新未读"和"开放 issue 里对方最后回复且我方未接"才算待回;冷来信/新面孔只进清单不冒充待回(否则 266 条里全是噪音)。`resolve <key> --reason`写本机有据处置,只压制该条消息/评论,对方更新的来信会自动重新出现。9 个新测试覆盖:三日跟进不断、已答/已读不误报、新面孔不误报、逐条 resolve、resolve 需理由、清单细节留本机、stdout 只有计数、python -I 隔离可加载。
+- **首跑读数[实测]**(12/28,exit 1=有待回):`RESULT PENDING gmail=4 github=10 unread=270 oldest_h=5663.3 errors=0`。GitHub 10 件里 6 件是 dependabot/CLA bot 噪音可 resolve;punkpeye#14065 维护者评论与 kairos 的 compass#65 是已知开放线。**两件需用户裁夺**:`a2a-x402#198`评论 8033744281(alanwang100,邀请接 A2A 结算网络)与`nautilus-compass#72`($60 USDC 悬赏汉化 README,airdropia,与已拒的 #71 同型)——按外联纪律不擅自回复。Gmail 4 件按台账均已知(安全上报线程、退信通知、模真真、Mnemora),核线程后可 resolve。
+- **没做的**:日报尚无定时任务——审计席每天手动跑一次红行即可达到"每天盘一次"的验收;要接计划任务随时可加。Mac/云机检出同步后同一条命令在两处都能跑(GitHub 靠`gh`登录、Gmail 靠本机凭据,各机独立)。
