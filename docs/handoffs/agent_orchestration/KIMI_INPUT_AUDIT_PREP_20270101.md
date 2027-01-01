@@ -33,10 +33,8 @@
 ```bash
 python3 docs/t2_rerun_pack/audit_frozen_inputs.py --repo-root .
 python3 docs/t2_rerun_pack/preflight.py
-python3 -m unittest -v orchestration/test_orchestrator.py
+(cd orchestration && python3 -m unittest -v test_orchestrator.py)
 ```
-
-注意：最后一项编排测试的默认工作目录若需与既有合同一致，应改在 `orchestration/` 目录运行 `python3 -m unittest -v test_orchestrator.py`。
 
 ## 边界
 
