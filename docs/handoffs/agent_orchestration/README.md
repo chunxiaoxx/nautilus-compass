@@ -8,7 +8,7 @@
 - 当前 T2-J 执行基线：`verification-learning-papers@574f7bb33b754934974772b7feda1393ee331ca3`
 - 预检版本：v3；新增重复冻结键拒绝、提供方失败日志和源码秘密模式扫描
 - 输入准备：三份原始 JSONL 的 Git blob 与字节数已登记；真实输入审计器已加入
-- 补充复算：VMOL L2 已于 `08f018088ad36be8a9f8afa3c0e4b941e667c198` 完成 16 种子、80 分支的整合席复算并补齐入口
+- 补充复算：L2 已于 `08f018088ad36be8a9f8afa3c0e4b941e667c198` 完成 16 种子、80 分支复算；L0→L1 已于 `6237acf83030cac31247a4d982bddbdffb91b875` 完成 112 分支复算并登记历史 CSV 异常
 - 正式独立执行窗口：2027-01-04 所在周
 - 当前网络调用：0
 
@@ -21,6 +21,7 @@
 - `KIMI_QA_UPDATE_20270101.md`：整合席复验结果与 v3 基线变更说明。
 - `KIMI_INPUT_AUDIT_PREP_20270101.md`：真实输入身份、审计命令与当前阻塞。
 - `KIMI_VMOL_L2_REPRO_20270102.md`：L2 全量复算证据、入口修复和科学边界。
+- `KIMI_VMOL_L0_L1_REPRO_20270102.md`：L0/L1 复算、历史 CSV 异常及证据使用规则。
 
 ## 给 Codex 的实施边界
 
@@ -33,7 +34,7 @@
 7. 先完成离线检查，不提前声称正式重放完成；
 8. 从上述基线开始，不把整合席 QA 报告当作 Codex 执行回执；
 9. 先在仓库根目录运行 `python3 docs/t2_rerun_pack/audit_frozen_inputs.py --repo-root .`，保留生成的 `FROZEN_INPUT_AUDIT.json`，再复跑 v3 预检；
-10. L2 复算不替代 T2-J，也不解冻 L3。
+10. L0—L2 复算不替代 T2-J，也不解冻 L3；L1 旧 CSV 必须带 `legacy` 标记引用。
 
 ## 需要返回给 Kimi 整合席
 
