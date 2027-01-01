@@ -1,0 +1,384 @@
+[
+  {
+    "id": "e47becba",
+    "kind": "single-session-user",
+    "support": [
+      "answer_280352e9"
+    ],
+    "session": [
+      "ec6ca9ef",
+      "41abc171_4",
+      "a041cdd4_3",
+      "2ae4f277_2",
+      "ultrachat_214101"
+    ],
+    "routed": [
+      "answer_280352e9",
+      "sharegpt_PdnvIns_0",
+      "sharegpt_QZMeA7V_17",
+      "ec6ca9ef",
+      "e27891d3_2"
+    ],
+    "label_fix_only": [
+      "answer_280352e9",
+      "sharegpt_PdnvIns_0",
+      "sharegpt_QZMeA7V_17",
+      "ec6ca9ef",
+      "e27891d3_2"
+    ],
+    "window": null
+  },
+  {
+    "id": "118b2229",
+    "kind": "single-session-user",
+    "support": [
+      "answer_40a90d51"
+    ],
+    "session": [
+      "5cd6ab1b",
+      "answer_40a90d51",
+      "ultrachat_311002",
+      "7d8b5834_1",
+      "db73b7e4_4"
+    ],
+    "routed": [
+      "answer_40a90d51",
+      "5cd6ab1b",
+      "7d8b5834_1",
+      "5209e813_2",
+      "004edb32"
+    ],
+    "label_fix_only": [
+      "answer_40a90d51",
+      "5cd6ab1b",
+      "7d8b5834_1",
+      "5209e813_2",
+      "004edb32"
+    ],
+    "window": null
+  },
+  {
+    "id": "0a995998",
+    "kind": "multi-session",
+    "support": [
+      "answer_afa9873b_2",
+      "answer_afa9873b_3",
+      "answer_afa9873b_1"
+    ],
+    "session": [
+      "answer_afa9873b_2",
+      "ultrachat_331531",
+      "answer_afa9873b_1",
+      "sharegpt_U3S02iq_0",
+      "fa46a10e"
+    ],
+    "routed": [
+      "answer_afa9873b_2",
+      "ultrachat_331531",
+      "answer_afa9873b_1",
+      "sharegpt_U3S02iq_0",
+      "fa46a10e"
+    ],
+    "label_fix_only": [
+      "answer_afa9873b_2",
+      "ultrachat_331531",
+      "answer_afa9873b_1",
+      "sharegpt_U3S02iq_0",
+      "fa46a10e"
+    ],
+    "window": [
+      "answer_afa9873b_2",
+      "answer_afa9873b_1",
+      "answer_afa9873b_3",
+      "ultrachat_331531",
+      "25091584_1"
+    ]
+  },
+  {
+    "id": "6d550036",
+    "kind": "multi-session",
+    "support": [
+      "answer_ec904b3c_1",
+      "answer_ec904b3c_4",
+      "answer_ec904b3c_3",
+      "answer_ec904b3c_2"
+    ],
+    "session": [
+      "2e4430d8_2",
+      "answer_ec904b3c_1",
+      "sharegpt_zciCXP1_12",
+      "sharegpt_J7ZAFLd_0",
+      "25b2b29d"
+    ],
+    "routed": [
+      "2e4430d8_2",
+      "answer_ec904b3c_1",
+      "sharegpt_zciCXP1_12",
+      "sharegpt_J7ZAFLd_0",
+      "25b2b29d"
+    ],
+    "label_fix_only": [
+      "2e4430d8_2",
+      "answer_ec904b3c_1",
+      "sharegpt_zciCXP1_12",
+      "sharegpt_J7ZAFLd_0",
+      "25b2b29d"
+    ],
+    "window": [
+      "2e4430d8_2",
+      "e255d6fc_2",
+      "answer_ec904b3c_2",
+      "sharegpt_zciCXP1_12",
+      "sharegpt_J7ZAFLd_0"
+    ]
+  },
+  {
+    "id": "8a2466db",
+    "kind": "single-session-preference",
+    "support": [
+      "answer_edb03329"
+    ],
+    "session": [
+      "answer_edb03329",
+      "6dcf5fa0_1",
+      "sharegpt_osTHjYi_0",
+      "6be54739_3",
+      "sharegpt_zPFeTa9_0"
+    ],
+    "routed": [
+      "answer_edb03329",
+      "6dcf5fa0_1",
+      "3392c0c7",
+      "sharegpt_osTHjYi_0",
+      "6a5b5a78"
+    ],
+    "label_fix_only": [
+      "answer_edb03329",
+      "6dcf5fa0_1",
+      "3392c0c7",
+      "sharegpt_osTHjYi_0",
+      "6a5b5a78"
+    ],
+    "window": null
+  },
+  {
+    "id": "06878be2",
+    "kind": "single-session-preference",
+    "support": [
+      "answer_555dfb94"
+    ],
+    "session": [
+      "answer_555dfb94",
+      "3e9fce53_1",
+      "a6074da9_1",
+      "sharegpt_6Two42G_35",
+      "ca929779_1"
+    ],
+    "routed": [
+      "8fcfbe43_2",
+      "answer_555dfb94",
+      "85b50955_1",
+      "3e9fce53_1",
+      "dc18f65b"
+    ],
+    "label_fix_only": [
+      "8fcfbe43_2",
+      "answer_555dfb94",
+      "85b50955_1",
+      "3e9fce53_1",
+      "dc18f65b"
+    ],
+    "window": null
+  },
+  {
+    "id": "gpt4_59149c77",
+    "kind": "temporal-reasoning",
+    "support": [
+      "answer_d00ba6d0_1",
+      "answer_d00ba6d0_2"
+    ],
+    "session": [
+      "9e2c2a6c_2",
+      "answer_d00ba6d0_1",
+      "sharegpt_XlNs8Lz_199",
+      "answer_d00ba6d0_2",
+      "sharegpt_7DwoMJg_7"
+    ],
+    "routed": [
+      "answer_d00ba6d0_2",
+      "9e2c2a6c_2",
+      "answer_d00ba6d0_1",
+      "sharegpt_XlNs8Lz_199",
+      "6e672b84_1"
+    ],
+    "label_fix_only": [
+      "answer_d00ba6d0_2",
+      "9e2c2a6c_2",
+      "answer_d00ba6d0_1",
+      "sharegpt_XlNs8Lz_199",
+      "6e672b84_1"
+    ],
+    "window": null
+  },
+  {
+    "id": "gpt4_f49edff3",
+    "kind": "temporal-reasoning",
+    "support": [
+      "answer_3e9fce53_1",
+      "answer_3e9fce53_2",
+      "answer_3e9fce53_3"
+    ],
+    "session": [
+      "answer_3e9fce53_3",
+      "answer_3e9fce53_2",
+      "answer_3e9fce53_1",
+      "ebb60cb8_2",
+      "20fa75e8_4"
+    ],
+    "routed": [
+      "answer_3e9fce53_3",
+      "answer_3e9fce53_2",
+      "answer_3e9fce53_1",
+      "4798296c_2",
+      "0f6a2099_1"
+    ],
+    "label_fix_only": [
+      "answer_3e9fce53_3",
+      "answer_3e9fce53_2",
+      "answer_3e9fce53_1",
+      "4798296c_2",
+      "0f6a2099_1"
+    ],
+    "window": null
+  },
+  {
+    "id": "6a1eabeb",
+    "kind": "knowledge-update",
+    "support": [
+      "answer_a25d4a91_1",
+      "answer_a25d4a91_2"
+    ],
+    "session": [
+      "answer_a25d4a91_2",
+      "d03995c6",
+      "4aaf678f_3",
+      "answer_a25d4a91_1",
+      "9b3a7f2c_1"
+    ],
+    "routed": [
+      "answer_a25d4a91_2",
+      "answer_a25d4a91_1",
+      "4aaf678f_3",
+      "d03995c6",
+      "6c456a5d"
+    ],
+    "label_fix_only": [
+      "answer_a25d4a91_2",
+      "answer_a25d4a91_1",
+      "4aaf678f_3",
+      "d03995c6",
+      "6c456a5d"
+    ],
+    "window": null
+  },
+  {
+    "id": "6aeb4375",
+    "kind": "knowledge-update",
+    "support": [
+      "answer_3f9693b7_1",
+      "answer_3f9693b7_2"
+    ],
+    "session": [
+      "402e0082_5",
+      "answer_3f9693b7_1",
+      "answer_3f9693b7_2",
+      "sharegpt_wbbH6cZ_0",
+      "e47d38f4_2"
+    ],
+    "routed": [
+      "answer_3f9693b7_1",
+      "answer_3f9693b7_2",
+      "402e0082_5",
+      "sharegpt_MWlvrvZ_0",
+      "2fd43bba"
+    ],
+    "label_fix_only": [
+      "answer_3f9693b7_1",
+      "answer_3f9693b7_2",
+      "402e0082_5",
+      "sharegpt_MWlvrvZ_0",
+      "2fd43bba"
+    ],
+    "window": null
+  },
+  {
+    "id": "7161e7e2",
+    "kind": "single-session-assistant",
+    "support": [
+      "answer_sharegpt_5Lzox6N_0"
+    ],
+    "session": [
+      "answer_sharegpt_5Lzox6N_0",
+      "2bd9990a_3",
+      "ae73b0f7_2",
+      "3c3fee41",
+      "dba97bb1_4"
+    ],
+    "routed": [
+      "answer_sharegpt_5Lzox6N_0",
+      "2bd9990a_3",
+      "ae73b0f7_2",
+      "3c3fee41",
+      "dba97bb1_4"
+    ],
+    "label_fix_only": [
+      "answer_sharegpt_5Lzox6N_0",
+      "2bd9990a_3",
+      "ae73b0f7_2",
+      "3c3fee41",
+      "dba97bb1_4"
+    ],
+    "window": [
+      "answer_sharegpt_5Lzox6N_0",
+      "ad361482_1",
+      "e89b6be2_2",
+      "a849dd16",
+      "2bd9990a_3"
+    ]
+  },
+  {
+    "id": "c4f10528",
+    "kind": "single-session-assistant",
+    "support": [
+      "answer_ultrachat_234453"
+    ],
+    "session": [
+      "de55485d_1",
+      "107d40f0",
+      "51c89181_1",
+      "7613d5ec_1",
+      "answer_ultrachat_234453"
+    ],
+    "routed": [
+      "de55485d_1",
+      "107d40f0",
+      "51c89181_1",
+      "7613d5ec_1",
+      "answer_ultrachat_234453"
+    ],
+    "label_fix_only": [
+      "de55485d_1",
+      "107d40f0",
+      "51c89181_1",
+      "7613d5ec_1",
+      "answer_ultrachat_234453"
+    ],
+    "window": [
+      "answer_ultrachat_234453",
+      "c8c90a81_1",
+      "367b6c01",
+      "0485297b_2",
+      "sharegpt_WXCvFir_31"
+    ]
+  }
+]
