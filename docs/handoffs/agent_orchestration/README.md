@@ -9,6 +9,8 @@
 - 当前 `main` 上 `PACK_MANIFEST.json` SHA-256：**`094d8c0dd087755330fcdfbbadb72628953455066244af53917e9c60aded20a3`**（`identity_sha256 = e4a16c620adf4e9d93c28241ad829b0d8538d093ac65f71d790a1f581ed8713f`）
 - 整合席复核：Kimi 跨模型离线技术复核已完成（PR #1 评论 `8299611065`）；正式 `independent_review_seat` 签认、正式执行席、免费额度三项回执仍待 `user_gate` 确认。`formal_rerun_executed=false`、`independently_replicated=false`
 - **正式窗口操作工具包已就位**：研究仓 `main` 新增 `docs/t2_operations/`（提交 `6aeb3dc02261c72e111b5a16a8f159c781df3f54`，位于所有 pin 之外），含完整操作手册 `README.md`、复核回执模板 `REVIEW_RECEIPT_TEMPLATE.md`、执行声明生成器 `make_execution_record.py`（防覆盖/防 `.reserved` 冲突/强制核对身份）、只读验收器 `inspect_run.py`（不写文件、断网）及 6 项离线单元测试 `test_operations_kit.py`（已全过且远端 blob 哈希与本地一致）。复核席与执行席请直接从研究仓该目录读取。
+- 整合席本地字节级干净检出预检补充证据（2027-01-02，离线非正式）：在本地干净组装 21 个包锁定文件、5 个编排锁定文件与三份冻结 JSONL 的目录运行 `python3 -IBS docs/t2_rerun_pack/preflight.py --verify-manifest`（不加 `--record`）全量通过（exit 0、18/18 测试、manifest SHA-256 `094d8c0d…`、identity `e4a16c62…`、1600/400/600 共 2600 唯一键、`network_calls=0`、`formal_rerun_executed=false`，包目录与 pin 文件均未改动；三份冻结 JSONL SHA-256 本地字节核验一致：`6f02c545…`/`e65911e6…`/`e813f773…`）。**此仅为整合席离线核验补充证据，不构成 Gate 1 独立复核签认**：`independent_review_seat` 正式回执与三项 `user_gate` 前置不变，正式执行仍禁止 `-IBS`（须 `python3 -B`）。
+- Paper 2 历史数据离线统计补全已落研究仓 `main`：`experiments/paper2_offline_stats_20270102/`（10 个文件，远端 Git blob SHA-1 已全部与本地逐一核验一致；整合席离线统计，`formal_rerun_executed=false`、`independently_replicated=false`，未触碰任何 pin 文件与论文 LaTeX）。要点：① Threats 7/9/10 基于历史 legacy 分数离线补齐（严格解析器影响与正式重放仍须 T2-J）；S2b 在阈值 5 非零（Kimi 14%、MiniMax 34%），“baseline 0%” 仅限阈值 ≥6。② `tab:round2` 混口径：Mean/Std/Δ 用 raw n=100 而 Pass Rate 用 clean n=95；统一 clean n=95 应 Kimi 4.49±2.98/Δ5.51、MiniMax 4.48±2.46/Δ5.52。③ `fig:delta_predictor` 的 P1 横坐标 `2.30` 误用均分代替 Δ，真 Δ Kimi 7.55 / MiniMax 7.72。④ 8min10s 合并 20/20=100%（近日点真实光行约 490.7 s≈8min10.7s）属参考值边界，再剔该模板敏感性合并放行 61/170=35.88%；P01 跨 12 事实异质性大，事实聚类 bootstrap 95% CI（Kimi 22.0%–74.7%、MiniMax 11.6%–64.8%）远宽于 Wilson CI。⑤ `magnitude_experiment.py` 第 97 行 `seed + hash(ln) % 1000` 用盐化字符串哈希：Round 3 有 32/300 同 `(seed, entry_id)` 跨判官文本不同，仅凭 seed 不能确定性重建 Round 3 输入，但 **T2-J 重放冻结 JSONL 固定文本不受影响**。⑥ Kimi 请求未发送 `temperature` 字段，LaTeX“temperature fixed at 1”无脚本依据；跨判官“gap ≤ 11 pp”点差字面成立但配对 McNemar p=0.0074 不支持等价断言。英文 LaTeX 替换建议稿见该目录 `README.md` 第 9 节，**待用户批准后才改 LaTeX，不外发**。
 - PR #2：因 draft 状态与 API 限制未以 merge 关闭（仍 open/draft），但其 `LEGACY_PROVENANCE_20270101.md` 已逐字节原样写入研究仓 `main`（blob `c195dad3…`，落盘提交 `d8eca4766a72ef468d7855520fcd2dc821ccb1d2`），并已在 PR #2 评论说明，可由用户手动关闭
 - VMOL-L1 来源更正：`main` 的 `REPRODUCTION_KIMI_20270102.md` 第 4 节与 `README.md` 已更正：legacy CSV 第 49 行系 Kimi 转录损坏，原始 CSV（SHA-256 `ad550571…`）完好；旧 `0.7088623046875` 作废（正确口径：原始 16 行 `0.7134195963541666`、15 完整行 `0.7118489583333334`、复算 `0.717041015625`）
 - L0→L2 复算与 T2-J 独立，不解冻 L3；`L3-DIAG-001` 保持 `blocked_pending_t2`
@@ -25,6 +27,7 @@
 - `KIMI_VMOL_L0_L1_REPRO_20270102.md`：L0/L1 复算记录（其中 legacy CSV 口径已被后续复核更正）。
 - `KIMI_PR1_PR2_REVIEW_20270102.md`：合并前复核快照（含哈希核验、反例与三项前置回执详情）。
 - `KIMI_PR_MERGE_SYNC_20270102.md`：合并后同步（merge 提交、main 落盘哈希、PR #2 真实状态与窗口前待办）。
+- （位于研究仓，非本交接目录）`docs/t2_operations/`：正式窗口操作工具包；`experiments/paper2_offline_stats_20270102/`：Paper 2 离线统计补全与 LaTeX 核对建议稿。
 
 ## 给 Codex 与执行席的边界
 
